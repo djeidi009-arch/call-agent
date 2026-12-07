@@ -8,6 +8,7 @@ let meta = null;
 let current = null;       // full call object being viewed
 let callSocket = null;
 let room = null;          // LiveKit room when listening
+const pendingLatency = {}; // role -> seconds of pause before its current reply
 
 // ---------- helpers ----------
 async function api(path, opts = {}) {
@@ -176,7 +177,13 @@ function scrollDown() {
 function addLine(l) {
   const box = el("div", `msg ${l.speaker}`);
   box.dataset.id = l.id;
-  box.append(el("div", "who", speakerName(l.speaker)));
+  const who = el("div", "who", speakerName(l.speaker));
+  if (pendingLatency[l.speaker] != null) {
+    const sec = pendingLatency[l.speaker];
+    who.append(el("span", `lat${sec > 2 ? " slow" : ""}`, ` · пауза ${sec.toFixed(1).replace(".", ",")} с`));
+    delete pendingLatency[l.speaker];
+  }
+  box.append(who);
   box.append(el("div", `ru${l.translation ? "" : " pending"}`, l.translation || "перевожу…"));
   box.append(el("div", "orig", l.text));
   $("#transcript").append(box);
@@ -209,6 +216,7 @@ function openCallSocket(id) {
         break;
       }
       case "hint": addHintLine(ev.hint); addHintItem(ev.hint); break;
+      case "latency": pendingLatency[ev.role] = ev.seconds; break;
       case "agent_state": {
         const t = $("#typing");
         if (ev.state === "speaking") { t.hidden = false; t.textContent = `${speakerName(ev.role)} говорит…`; }

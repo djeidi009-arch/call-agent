@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import logging
 import os
+import time
 from collections import defaultdict
 from pathlib import Path
 from typing import Literal
@@ -59,6 +60,28 @@ class Hub:
                     self.subs[key].discard(ws)
 
 
+class TurnTimer:
+    """Measures the pause between one side finishing and the other starting to speak."""
+
+    def __init__(self) -> None:
+        self.state: dict[tuple[str, str], str] = {}
+        self.stopped_at: dict[tuple[str, str], float] = {}
+
+    def update(self, call_id: str, role: str, state: str, now: float | None = None) -> float | None:
+        now = time.monotonic() if now is None else now
+        prev = self.state.get((call_id, role))
+        self.state[(call_id, role)] = state
+        if prev == "speaking" and state != "speaking":
+            self.stopped_at[(call_id, role)] = now
+            return None
+        if state == "speaking" and prev != "speaking":
+            other = "callee" if role == "caller" else "caller"
+            t = self.stopped_at.pop((call_id, other), None)
+            if t is not None:
+                return now - t
+        return None
+
+
 class CallIn(BaseModel):
     mode: Literal["dialog", "phone"] = "dialog"
     language: Literal["vi", "en"] = "vi"
@@ -99,6 +122,7 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
     app.state.tr = translator or Translator()
     app.state.hub = Hub()
     app.state.summarizing = set()
+    app.state.turns = TurnTimer()
 
     def get_call_or_404(call_id: str) -> dict:
         call = app.state.db.get_call(call_id)
@@ -277,6 +301,10 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
             asyncio.create_task(translate_line(call_id, line, call["language"]))
         elif ev.type == "agent_state":
             await app.state.hub.publish(call_id, {"type": "agent_state", "role": ev.role, "state": ev.state})
+            gap = app.state.turns.update(call_id, ev.role, ev.state or "")
+            if gap is not None:
+                log.info("call %s: %s answered after %.2fs", call_id, ev.role, gap)
+                await app.state.hub.publish(call_id, {"type": "latency", "role": ev.role, "seconds": round(gap, 2)})
         elif ev.type == "status" and ev.status:
             if ev.status in ("ended", "failed"):
                 # In AI Dialog the callee leaving first does not end the call.

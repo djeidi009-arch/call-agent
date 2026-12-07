@@ -105,8 +105,21 @@ class CallAgent(Agent):
         return None
 
 
+SENSITIVITY = {
+    "high": gtypes.EndSensitivity.END_SENSITIVITY_HIGH,
+    "low": gtypes.EndSensitivity.END_SENSITIVITY_LOW,
+}
+
+
 def build_model(p: CallParams) -> google.realtime.RealtimeModel:
     lang = LANGUAGES.get(p.language, LANGUAGES["en"])
+    extra: dict = {}
+    # Thinking adds seconds before every reply. On 2.5 native audio we turn it
+    # off by default (GEMINI_THINKING_BUDGET=-1 leaves the model's default).
+    budget = int(os.getenv("GEMINI_THINKING_BUDGET", "0"))
+    if "2.5" in REALTIME_MODEL and budget >= 0:
+        extra["thinking_config"] = gtypes.ThinkingConfig(thinking_budget=budget)
+    sensitivity = SENSITIVITY.get(os.getenv("END_OF_SPEECH_SENSITIVITY", "high").lower())
     return google.realtime.RealtimeModel(
         model=REALTIME_MODEL,
         voice=p.voice,
@@ -114,12 +127,14 @@ def build_model(p: CallParams) -> google.realtime.RealtimeModel:
         temperature=0.7,
         realtime_input_config=gtypes.RealtimeInputConfig(
             automatic_activity_detection=gtypes.AutomaticActivityDetection(
-                # Less eager end-of-turn: fewer "both start talking at once" moments.
-                end_of_speech_sensitivity=gtypes.EndSensitivity.END_SENSITIVITY_LOW,
-                silence_duration_ms=int(os.getenv("SILENCE_DURATION_MS", "800")),
-                prefix_padding_ms=200,
+                # How long the other side must be silent before we answer.
+                # This is the main source of the pause between turns.
+                end_of_speech_sensitivity=sensitivity,
+                silence_duration_ms=int(os.getenv("SILENCE_DURATION_MS", "350")),
+                prefix_padding_ms=100,
             ),
         ),
+        **extra,
     )
 
 

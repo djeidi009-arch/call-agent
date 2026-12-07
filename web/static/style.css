@@ -118,3 +118,5 @@ body.mode-phone .dialog-only { display: none; }
   .call-body { flex-direction: column; }
   .control { width: auto; border-left: 0; border-top: 1px solid var(--line); }
 }
+.msg .who .lat { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.msg .who .lat.slow { color: var(--danger); }

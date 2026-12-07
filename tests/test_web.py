@@ -139,3 +139,14 @@ def test_index_served(env):
     r = client.get("/")
     assert r.status_code == 200 and "Решала" in r.text
     assert client.get("/static/app.js").status_code == 200
+
+
+def test_turn_timer_measures_pause_between_sides():
+    from app.main import TurnTimer
+    t = TurnTimer()
+    assert t.update("c", "callee", "speaking", 0.0) is None
+    assert t.update("c", "callee", "listening", 2.0) is None
+    assert t.update("c", "caller", "thinking", 2.3) is None
+    assert t.update("c", "caller", "speaking", 3.5) == 1.5
+    # a second "speaking" without the other side stopping is not a new gap
+    assert t.update("c", "caller", "speaking", 4.0) is None
