@@ -43,8 +43,6 @@ REALTIME_MODEL = os.getenv("GEMINI_REALTIME_MODEL", "gemini-2.5-flash-native-aud
 SIP_OUTBOUND_TRUNK_ID = os.getenv("SIP_OUTBOUND_TRUNK_ID", "")
 MAX_CALL_SECONDS = int(os.getenv("MAX_CALL_SECONDS", "900"))
 SILENCE_NUDGE_SECONDS = float(os.getenv("SILENCE_NUDGE_SECONDS", "5"))
-TURN_HANDOFF_SECONDS = float(os.getenv("TURN_HANDOFF_SECONDS", "0.3"))
-TURN_RETRY_SECONDS = float(os.getenv("TURN_RETRY_SECONDS", "6"))
 
 
 class Reporter:
@@ -114,13 +112,13 @@ SENSITIVITY = {
 }
 
 
-def manual_turns(p: CallParams) -> bool:
-    """AI Dialog: both sides are bots. A bot that stops talking sends no audio at
-    all (not silence), so Gemini's own end-of-speech detection waits for a silence
-    that never comes. Instead we hand the turn over explicitly when the peer
-    agent stops speaking. Real phone lines carry continuous audio, so phone mode
-    keeps Gemini's automatic detection."""
-    return p.mode == "dialog" and os.getenv("DIALOG_MANUAL_TURNS", "1") == "1"
+def text_bridge(p: CallParams) -> bool:
+    """AI Dialog: both sides are bots. Passing their speech to each other as audio
+    did not work well (Gemini barely reacted to the other bot's voice, replies came
+    5-40 s late and the bots started speaking for each other). So each finished line
+    goes to the peer as text, and each bot still speaks its own lines aloud.
+    Phone mode uses real audio from the line."""
+    return p.mode == "dialog" and os.getenv("DIALOG_TEXT_BRIDGE", "1") == "1"
 
 
 def build_model(p: CallParams) -> google.realtime.RealtimeModel:
@@ -132,10 +130,9 @@ def build_model(p: CallParams) -> google.realtime.RealtimeModel:
     if "2.5" in REALTIME_MODEL and budget >= 0:
         extra["thinking_config"] = gtypes.ThinkingConfig(thinking_budget=budget)
     sensitivity = SENSITIVITY.get(os.getenv("END_OF_SPEECH_SENSITIVITY", "high").lower())
-    if manual_turns(p):
+    if text_bridge(p):
+        # no audio input in AI Dialog; turns are driven by the text bridge
         detection = gtypes.AutomaticActivityDetection(disabled=True)
-        # bots don't need barge-in: the peer starting to talk must not cut us off
-        extra["realtime_input_config_handling"] = gtypes.ActivityHandling.NO_INTERRUPTION
     else:
         detection = gtypes.AutomaticActivityDetection(
             # How long the other side must be silent before we answer.
@@ -150,7 +147,6 @@ def build_model(p: CallParams) -> google.realtime.RealtimeModel:
         temperature=0.7,
         realtime_input_config=gtypes.RealtimeInputConfig(
             automatic_activity_detection=detection,
-            activity_handling=extra.pop("realtime_input_config_handling", None),
         ),
         **extra,
     )
@@ -198,62 +194,32 @@ async def entrypoint(ctx: JobContext) -> None:
         kinds = [rtc.ParticipantKind.PARTICIPANT_KIND_AGENT]
 
     agent = CallAgent(p)
-    manual = manual_turns(p)
+    bridge = text_bridge(p)
     session = AgentSession(
         llm=build_model(p),
-        **({"turn_handling": {"turn_detection": "manual"}} if manual else {}),
+        **({"turn_handling": {"turn_detection": "manual"}} if bridge else {}),
     )
 
-    # --- AI Dialog: explicit turn hand-over between the two bots ------------
-    peer = {"state": None, "seq": 0}
+    # --- AI Dialog: pass each finished line to the other bot as text ---------
+    async def _send_to_peer(text: str) -> None:
+        await ctx.room.local_participant.publish_data(
+            json.dumps({"text": text}, ensure_ascii=False),
+            reliable=True,
+            destination_identities=[remote_identity],
+            topic="dialog-line",
+        )
 
-    def _end_peer_activity() -> bool:
-        """Tell Gemini the peer finished speaking; it then answers the audio it heard.
+    pending_line: dict = {"text": None}
 
-        Uses the plugin's internal activity flag: the public generate_reply() would
-        also append a placeholder text turn, which made replies drift off-topic."""
-        rt = agent.realtime_llm_session
-        if not getattr(rt, "_in_user_activity", False):
-            return False
-        rt._send_client_event(gtypes.LiveClientRealtimeInput(activity_end=gtypes.ActivityEnd()))
-        rt._in_user_activity = False
-        return True
+    @session.on("agent_state_changed")
+    def _flush_line(ev) -> None:
+        if ev.old_state == "speaking" and ev.new_state != "speaking" and pending_line["text"]:
+            text, pending_line["text"] = pending_line["text"], None
+            asyncio.create_task(_send_to_peer(text))
 
-    async def _peer_state(state: str) -> None:
-        prev, peer["state"] = peer["state"], state
-        peer["seq"] += 1
-        seq = peer["seq"]
-        log.info("peer %s -> %s (me: %s)", prev, state, session.agent_state)
-        if state == "speaking" and prev != "speaking":
-            try:
-                agent.realtime_llm_session.start_user_activity()
-            except RuntimeError:
-                pass  # session not started yet
-            return
-        if not (prev == "speaking" and state != "speaking"):
-            return
-        # let the last audio packets arrive before we answer
-        await asyncio.sleep(TURN_HANDOFF_SECONDS)
-        if peer["seq"] != seq or session.agent_state == "speaking":
-            return
-        try:
-            ended = _end_peer_activity()
-        except RuntimeError:
-            ended = False
-        log.info("turn handoff: %s", "activity_end" if ended else "generate_reply")
-        if not ended:
-            session.generate_reply()
-        # Safety net: if nothing starts, nudge once more.
-        await asyncio.sleep(TURN_RETRY_SECONDS)
-        if peer["seq"] == seq and session.agent_state != "speaking":
-            log.warning("no reply %.0fs after handoff (me: %s), nudging", TURN_RETRY_SECONDS, session.agent_state)
-            session.generate_reply(instructions="Answer what the other person just said.")
-
-    if manual:
-        @ctx.room.on("participant_attributes_changed")
-        def _on_attrs(changed: dict, participant: rtc.Participant) -> None:
-            if participant.identity == remote_identity and "lk.agent.state" in changed:
-                asyncio.create_task(_peer_state(changed["lk.agent.state"]))
+    def _on_peer_line(text: str) -> None:
+        log.info("peer said (%d chars), replying", len(text))
+        session.generate_reply(user_input=text)
 
     # --- transcript -> backend ----------------------------------------------
     @session.on("conversation_item_added")
@@ -264,6 +230,12 @@ async def entrypoint(ctx: JobContext) -> None:
             return
         if item.role == "assistant":
             speaker = p.role
+            if bridge:
+                # hand the line over once we've finished saying it out loud
+                if session.agent_state == "speaking":
+                    pending_line["text"] = text
+                else:
+                    asyncio.create_task(_send_to_peer(text))
         elif item.role == "user" and p.mode == "phone":
             speaker = "callee"  # the human who picked up the phone
         else:
@@ -290,6 +262,12 @@ async def entrypoint(ctx: JobContext) -> None:
     # --- hints / quick actions from the UI ----------------------------------
     @ctx.room.on("data_received")
     def _on_data(packet: rtc.DataPacket) -> None:
+        if packet.topic == "dialog-line" and bridge:
+            try:
+                _on_peer_line(json.loads(packet.data)["text"])
+            except (ValueError, KeyError):
+                pass
+            return
         if packet.topic != "control":
             return
         try:
@@ -331,6 +309,7 @@ async def entrypoint(ctx: JobContext) -> None:
         room_options=room_io.RoomOptions(
             participant_kinds=kinds,
             participant_identity=remote_identity,
+            audio_input=not bridge,
             delete_room_on_close=p.role == "caller",
         ),
     )
