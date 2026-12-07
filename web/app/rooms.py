@@ -12,6 +12,7 @@ LIVEKIT_PUBLIC_URL = os.getenv("LIVEKIT_PUBLIC_URL", "ws://localhost:7880")
 LIVEKIT_API_KEY = os.getenv("LIVEKIT_API_KEY", "devkey")
 LIVEKIT_API_SECRET = os.getenv("LIVEKIT_API_SECRET", "secret")
 AGENT_NAME = os.getenv("AGENT_NAME", "call-agent")
+EMPTY_TIMEOUT = int(os.getenv("MAX_CALL_SECONDS", "900")) + 60
 
 
 def room_name(call_id: str) -> str:
@@ -28,7 +29,14 @@ class Rooms:
         """Create the room and dispatch one agent job per metadata dict."""
         async with self._api() as lk:
             await lk.room.create_room(
-                api.CreateRoomRequest(name=room_name(call_id), empty_timeout=60, departure_timeout=10)
+                api.CreateRoomRequest(
+                    # Agents don't count as participants for LiveKit's empty-room
+                    # check; a short timeout closed AI Dialogs after 60 s when no
+                    # browser was listening. The caller agent deletes the room itself.
+                    name=room_name(call_id),
+                    empty_timeout=EMPTY_TIMEOUT,
+                    departure_timeout=EMPTY_TIMEOUT,
+                )
             )
             for meta in agents:
                 await lk.agent_dispatch.create_dispatch(
