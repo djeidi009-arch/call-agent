@@ -81,29 +81,30 @@ class Reporter:
         await self._http.close()
 
 
+@function_tool
+async def end_call(context: RunContext, reason: str) -> None:
+    """Hang up the phone. Call this only after you have said goodbye.
+
+    Args:
+        reason: short reason, e.g. "goal reached" or "they asked to call back later".
+    """
+    log.info("end_call: %s", reason)
+    await context.wait_for_playout()
+    job = get_job_context()
+    await job.api.room.delete_room(api.DeleteRoomRequest(room=job.room.name))
+
+
 class CallAgent(Agent):
     def __init__(self, params: CallParams):
         self.params = params
-        super().__init__(instructions=instructions_for(params))
+        # Only the caller can hang up. The test "company" gets no tools at all:
+        # a tool call on its side stalled and then closed its session.
+        tools = [end_call] if params.role == "caller" else []
+        super().__init__(instructions=instructions_for(params), tools=tools)
 
     async def apply_hint(self, text: str) -> None:
         self.params.hints.append(text)
         await self.update_instructions(instructions_for(self.params))
-
-    @function_tool
-    async def end_call(self, context: RunContext, reason: str) -> None:
-        """Hang up the phone. Call this only after you have said goodbye.
-
-        Args:
-            reason: short reason, e.g. "goal reached" or "they asked to call back later".
-        """
-        if self.params.role != "caller":
-            return None
-        log.info("end_call: %s", reason)
-        await context.wait_for_playout()
-        job = get_job_context()
-        await job.api.room.delete_room(api.DeleteRoomRequest(room=job.room.name))
-        return None
 
 
 SENSITIVITY = {
