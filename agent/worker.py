@@ -43,6 +43,7 @@ REALTIME_MODEL = os.getenv("GEMINI_REALTIME_MODEL", "gemini-2.5-flash-native-aud
 SIP_OUTBOUND_TRUNK_ID = os.getenv("SIP_OUTBOUND_TRUNK_ID", "")
 MAX_CALL_SECONDS = int(os.getenv("MAX_CALL_SECONDS", "900"))
 SILENCE_NUDGE_SECONDS = float(os.getenv("SILENCE_NUDGE_SECONDS", "5"))
+TURN_HANDOFF_SECONDS = float(os.getenv("TURN_HANDOFF_SECONDS", "0.3"))
 
 
 class Reporter:
@@ -111,6 +112,15 @@ SENSITIVITY = {
 }
 
 
+def manual_turns(p: CallParams) -> bool:
+    """AI Dialog: both sides are bots. A bot that stops talking sends no audio at
+    all (not silence), so Gemini's own end-of-speech detection waits for a silence
+    that never comes. Instead we hand the turn over explicitly when the peer
+    agent stops speaking. Real phone lines carry continuous audio, so phone mode
+    keeps Gemini's automatic detection."""
+    return p.mode == "dialog" and os.getenv("DIALOG_MANUAL_TURNS", "1") == "1"
+
+
 def build_model(p: CallParams) -> google.realtime.RealtimeModel:
     lang = LANGUAGES.get(p.language, LANGUAGES["en"])
     extra: dict = {}
@@ -120,20 +130,21 @@ def build_model(p: CallParams) -> google.realtime.RealtimeModel:
     if "2.5" in REALTIME_MODEL and budget >= 0:
         extra["thinking_config"] = gtypes.ThinkingConfig(thinking_budget=budget)
     sensitivity = SENSITIVITY.get(os.getenv("END_OF_SPEECH_SENSITIVITY", "high").lower())
+    if manual_turns(p):
+        detection = gtypes.AutomaticActivityDetection(disabled=True)
+    else:
+        detection = gtypes.AutomaticActivityDetection(
+            # How long the other side must be silent before we answer.
+            end_of_speech_sensitivity=sensitivity,
+            silence_duration_ms=int(os.getenv("SILENCE_DURATION_MS", "350")),
+            prefix_padding_ms=100,
+        )
     return google.realtime.RealtimeModel(
         model=REALTIME_MODEL,
         voice=p.voice,
         language=lang["bcp47"],
         temperature=0.7,
-        realtime_input_config=gtypes.RealtimeInputConfig(
-            automatic_activity_detection=gtypes.AutomaticActivityDetection(
-                # How long the other side must be silent before we answer.
-                # This is the main source of the pause between turns.
-                end_of_speech_sensitivity=sensitivity,
-                silence_duration_ms=int(os.getenv("SILENCE_DURATION_MS", "350")),
-                prefix_padding_ms=100,
-            ),
-        ),
+        realtime_input_config=gtypes.RealtimeInputConfig(automatic_activity_detection=detection),
         **extra,
     )
 
@@ -180,7 +191,35 @@ async def entrypoint(ctx: JobContext) -> None:
         kinds = [rtc.ParticipantKind.PARTICIPANT_KIND_AGENT]
 
     agent = CallAgent(p)
-    session = AgentSession(llm=build_model(p))
+    manual = manual_turns(p)
+    session = AgentSession(
+        llm=build_model(p),
+        **({"turn_handling": {"turn_detection": "manual"}} if manual else {}),
+    )
+
+    # --- AI Dialog: explicit turn hand-over between the two bots ------------
+    peer = {"state": None, "seq": 0}
+
+    async def _peer_state(state: str) -> None:
+        prev, peer["state"] = peer["state"], state
+        peer["seq"] += 1
+        seq = peer["seq"]
+        if state == "speaking" and prev != "speaking":
+            try:
+                agent.realtime_llm_session.start_user_activity()
+            except RuntimeError:
+                pass  # session not started yet
+        elif prev == "speaking" and state != "speaking":
+            # let the last audio packets arrive before we answer
+            await asyncio.sleep(TURN_HANDOFF_SECONDS)
+            if peer["seq"] == seq and session.agent_state not in ("speaking", "thinking"):
+                session.generate_reply()
+
+    if manual:
+        @ctx.room.on("participant_attributes_changed")
+        def _on_attrs(changed: dict, participant: rtc.Participant) -> None:
+            if participant.identity == remote_identity and "lk.agent.state" in changed:
+                asyncio.create_task(_peer_state(changed["lk.agent.state"]))
 
     # --- transcript -> backend ----------------------------------------------
     @session.on("conversation_item_added")

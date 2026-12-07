@@ -150,3 +150,25 @@ def test_turn_timer_measures_pause_between_sides():
     assert t.update("c", "caller", "speaking", 3.5) == 1.5
     # a second "speaking" without the other side stopping is not a new gap
     assert t.update("c", "caller", "speaking", 4.0) is None
+
+
+def test_translator_falls_back_when_model_missing():
+    import asyncio
+    from google.genai import errors
+    from app import llm
+
+    calls = []
+
+    class Models:
+        async def generate_content(self, model, contents, config=None):
+            calls.append(model)
+            if model != llm.FALLBACK_MODEL:
+                raise errors.ClientError(404, {"error": {"message": "not found"}})
+            return type("R", (), {"text": " Привет "})()
+
+    tr = llm.Translator(api_key="x")
+    tr._client = type("C", (), {"aio": type("A", (), {"models": Models()})()})()
+    tr.models["translate"] = "gemini-flash-lite-latest"
+    assert asyncio.run(tr.translate("Hi", "en")) == "Привет"
+    assert calls == ["gemini-flash-lite-latest", llm.FALLBACK_MODEL]
+    assert tr.models["translate"] == llm.FALLBACK_MODEL
