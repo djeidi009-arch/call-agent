@@ -13,6 +13,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 
 import aiohttp
 from dotenv import load_dotenv
@@ -41,6 +42,7 @@ BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
 INTERNAL_TOKEN = os.getenv("INTERNAL_TOKEN", "dev-internal-token")
 REALTIME_MODEL = os.getenv("GEMINI_REALTIME_MODEL", "gemini-2.5-flash-native-audio-preview-12-2025")
 SIP_OUTBOUND_TRUNK_ID = os.getenv("SIP_OUTBOUND_TRUNK_ID", "")
+QUIET_SECONDS = float(os.getenv("QUIET_SECONDS", "1.5"))
 MAX_CALL_SECONDS = int(os.getenv("MAX_CALL_SECONDS", "900"))
 SILENCE_NUDGE_SECONDS = float(os.getenv("SILENCE_NUDGE_SECONDS", "5"))
 
@@ -278,6 +280,62 @@ async def entrypoint(ctx: JobContext) -> None:
             return
         asyncio.create_task(_handle_control(msg))
 
+    # --- hints / quick actions: queued for the next turn, never interrupting ---
+    peer = {"state": None}  # AI Dialog: the other bot's lk.agent.state
+
+    @ctx.room.on("participant_attributes_changed")
+    def _on_attrs(changed: dict, participant: rtc.Participant) -> None:
+        if participant.identity == remote_identity and "lk.agent.state" in changed:
+            peer["state"] = changed["lk.agent.state"]
+
+    def _busy() -> bool:
+        """Someone is talking (or about to): the other side, or we ourselves."""
+        if session.agent_state in ("speaking", "thinking"):
+            return True
+        if bridge:
+            return peer["state"] in ("speaking", "thinking")
+        return session.user_state == "speaking"
+
+    waiter: dict = {"task": None}
+
+    async def _act_when_quiet() -> None:
+        # Normally the queued instruction is used by our next natural reply (after
+        # the other side finishes). If nobody speaks for QUIET_SECONDS, we start.
+        quiet_since = None
+        while p.next_turn:
+            now = time.monotonic()
+            if _busy():
+                quiet_since = None
+            elif quiet_since is None:
+                quiet_since = now
+            elif now - quiet_since >= QUIET_SECONDS:
+                log.info("quiet for %.1fs, acting on queued instruction", QUIET_SECONDS)
+                session.generate_reply()
+                return
+            await asyncio.sleep(0.1)
+
+    # Count replies so an instruction queued while a reply is already being
+    # generated is not marked as used by that reply.
+    reply = {"n": 0, "queued_at": 0}
+
+    async def _queue_next_turn(instruction: str) -> None:
+        reply["queued_at"] = reply["n"]
+        p.next_turn.append(instruction)
+        await agent.update_instructions(instructions_for(p))
+        if waiter["task"] is None or waiter["task"].done():
+            waiter["task"] = asyncio.create_task(_act_when_quiet())
+
+    @session.on("agent_state_changed")
+    def _consume_next_turn(ev) -> None:
+        active = ("thinking", "speaking")
+        if ev.new_state in active and ev.old_state not in active:
+            reply["n"] += 1
+        # a reply that started after the instruction was queued has used it
+        if ev.new_state == "speaking" and p.next_turn and reply["n"] > reply["queued_at"]:
+            log.info("queued instruction used in this reply")
+            p.next_turn.clear()
+            asyncio.create_task(agent.update_instructions(instructions_for(p)))
+
     async def _handle_control(msg: dict) -> None:
         log.info("control from UI: %s", msg.get("type"))
         if msg.get("type") == "hint":
@@ -286,16 +344,13 @@ async def entrypoint(ctx: JobContext) -> None:
                 return
             await agent.apply_hint(text)
             if msg.get("now"):
-                session.interrupt()
-                session.generate_reply(
-                    instructions=f"New instruction from {p.caller_name}: {text}. Act on it now."
-                )
+                await _queue_next_turn(f"New instruction from {p.caller_name}: {text}. Act on it.")
         elif msg.get("type") == "action":
             action = msg.get("action")
             if action == "hangup":
                 await ctx.api.room.delete_room(api.DeleteRoomRequest(room=ctx.room.name))
             elif action in QUICK_ACTIONS:
-                session.generate_reply(instructions=QUICK_ACTIONS[action])
+                await _queue_next_turn(QUICK_ACTIONS[action])
 
     async def _on_shutdown(reason: str = "") -> None:
         await reporter.send("status", status="ended", detail=reason)

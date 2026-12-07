@@ -39,3 +39,13 @@ def test_from_metadata_ignores_unknown_keys():
 
 def test_quick_actions_cover_ui_buttons():
     assert {"ask_price", "ask_callback", "end_call"} <= set(QUICK_ACTIONS)
+
+
+def test_next_turn_instruction_is_one_off_and_says_not_to_interrupt():
+    p = CallParams(call_id="x", role="caller", language="vi", goal="g")
+    p.next_turn.append(QUICK_ACTIONS["ask_price"])
+    text = caller_instructions(p)
+    assert "Never interrupt" in text and QUICK_ACTIONS["ask_price"] in text
+    p.next_turn.clear()
+    assert "Never interrupt" not in caller_instructions(p)
+    assert "now" not in QUICK_ACTIONS["ask_price"]

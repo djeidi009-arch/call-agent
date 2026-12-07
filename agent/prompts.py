@@ -39,6 +39,7 @@ class CallParams:
     company: str = ""  # who we are calling
     callee_persona: str = ""  # dialog mode only: how the test company behaves
     hints: list[str] = field(default_factory=list)
+    next_turn: list[str] = field(default_factory=list)  # one-off, for the next reply only
 
     @property
     def lang_name(self) -> str:
@@ -88,7 +89,18 @@ def caller_instructions(p: CallParams) -> str:
             "The most recent one has priority:",
         ]
         parts += [f"{i + 1}. {h}" for i, h in enumerate(p.hints)]
-    return "\n".join(parts)
+    return "\n".join(parts + _next_turn(p))
+
+
+def _next_turn(p: CallParams) -> list[str]:
+    if not p.next_turn:
+        return []
+    return [
+        "",
+        "IMPORTANT for your next reply only. Never interrupt: wait until the other person has "
+        "finished speaking, briefly react to what they said if needed, then do this:",
+        *[f"- {t}" for t in p.next_turn],
+    ]
 
 
 DEFAULT_CALLEE_PERSONA = (
@@ -121,7 +133,7 @@ def callee_instructions(p: CallParams) -> str:
     if p.hints:
         parts += ["", "Extra instructions from the test operator (may be in Russian):"]
         parts += [f"{i + 1}. {h}" for i, h in enumerate(p.hints)]
-    return "\n".join(parts)
+    return "\n".join(parts + _next_turn(p))
 
 
 def instructions_for(p: CallParams) -> str:
@@ -130,9 +142,9 @@ def instructions_for(p: CallParams) -> str:
 
 # Quick actions from the web UI -> one-off instructions for the next reply.
 QUICK_ACTIONS = {
-    "ask_price": "Politely ask now how much it costs, including any extra fees.",
+    "ask_price": "Politely ask how much it costs, including any extra fees.",
     "ask_callback": "Politely ask them to call you back at this number, and ask when they can do it.",
     "repeat": "Politely ask them to repeat the last thing they said, more slowly.",
     "summarize": "Briefly repeat back what you agreed so far to confirm it.",
-    "end_call": "Thank them, say goodbye now, and then call the end_call tool.",
+    "end_call": "Thank them, say goodbye, and then call the end_call tool.",
 }
