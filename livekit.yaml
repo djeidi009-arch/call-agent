@@ -1,0 +1,13 @@
+# Self-hosted LiveKit for local use (Docker Desktop on macOS).
+# node_ip 127.0.0.1 + mapped ports lets both the browser on the Mac and the
+# agent (which shares this container's network) reach the media ports.
+port: 7880
+bind_addresses: ["0.0.0.0"]
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 50100
+  use_external_ip: false
+  node_ip: 127.0.0.1
+logging:
+  level: info
