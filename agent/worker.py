@@ -67,6 +67,15 @@ class Reporter:
             ) as r:
                 if r.status >= 400:
                     log.warning("backend rejected %s: %s", type_, r.status)
+        except aiohttp.ServerDisconnectedError:
+            # stale keep-alive connection; one retry is enough
+            try:
+                async with self._http.post(
+                    f"{BACKEND_URL}/internal/calls/{self.call_id}/events", json=payload
+                ):
+                    pass
+            except Exception as e:
+                log.warning("backend unreachable (%s): %s", type_, e)
         except Exception as e:  # backend down must not kill the call
             log.warning("backend unreachable (%s): %s", type_, e)
 
@@ -221,6 +230,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     def _on_peer_line(text: str) -> None:
         log.info("peer said (%d chars), replying", len(text))
+        _reply_started()  # this reply is already composed without later instructions
         session.generate_reply(user_input=text)
 
     # --- transcript -> backend ----------------------------------------------
@@ -316,7 +326,12 @@ async def entrypoint(ctx: JobContext) -> None:
 
     # Count replies so an instruction queued while a reply is already being
     # generated is not marked as used by that reply.
-    reply = {"n": 0, "queued_at": 0}
+    reply = {"n": 0, "queued_at": 0, "open": False}
+
+    def _reply_started() -> None:
+        if not reply["open"]:
+            reply["n"] += 1
+            reply["open"] = True
 
     async def _queue_next_turn(instruction: str) -> None:
         reply["queued_at"] = reply["n"]
@@ -329,7 +344,9 @@ async def entrypoint(ctx: JobContext) -> None:
     def _consume_next_turn(ev) -> None:
         active = ("thinking", "speaking")
         if ev.new_state in active and ev.old_state not in active:
-            reply["n"] += 1
+            _reply_started()
+        elif ev.new_state not in active:
+            reply["open"] = False
         # a reply that started after the instruction was queued has used it
         if ev.new_state == "speaking" and p.next_turn and reply["n"] > reply["queued_at"]:
             log.info("queued instruction used in this reply")

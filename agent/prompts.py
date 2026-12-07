@@ -78,6 +78,10 @@ def caller_instructions(p: CallParams) -> str:
         "- Then greet them, say your name and say briefly in one sentence why you call.",
         "- Pursue the goal step by step. Confirm the important results (dates, prices, names, "
         "reference numbers) by repeating them back once.",
+        "- Never invent personal details (phone numbers, e-mail, address, ID or contract numbers, "
+        "dates of birth). Use only the facts given above. If they ask for something you were not "
+        "given, say you don't have it at hand and will send it later, or ask whether they can "
+        "use the number you are calling from.",
         "- When the goal is reached, or clearly cannot be reached in this call, thank them, "
         "say goodbye, and then call the end_call tool.",
     ]

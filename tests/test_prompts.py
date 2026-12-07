@@ -49,3 +49,8 @@ def test_next_turn_instruction_is_one_off_and_says_not_to_interrupt():
     p.next_turn.clear()
     assert "Never interrupt" not in caller_instructions(p)
     assert "now" not in QUICK_ACTIONS["ask_price"]
+
+
+def test_caller_never_invents_contact_details():
+    text = caller_instructions(CallParams(call_id="x", role="caller", goal="g"))
+    assert "Never invent personal details" in text
