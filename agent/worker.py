@@ -16,6 +16,7 @@ import os
 import time
 
 import aiohttp
+from google.protobuf.duration_pb2 import Duration
 from dotenv import load_dotenv
 from google.genai import types as gtypes
 from livekit import api, rtc
@@ -30,7 +31,7 @@ from livekit.agents import (
     get_job_context,
     room_io,
 )
-from livekit.plugins import google
+from livekit.plugins import google, silero
 
 from prompts import LANGUAGES, QUICK_ACTIONS, CallParams, instructions_for
 
@@ -40,11 +41,11 @@ log = logging.getLogger("call-agent")
 AGENT_NAME = os.getenv("AGENT_NAME", "call-agent")
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
 INTERNAL_TOKEN = os.getenv("INTERNAL_TOKEN", "dev-internal-token")
-REALTIME_MODEL = os.getenv("GEMINI_REALTIME_MODEL", "gemini-2.5-flash-native-audio-preview-12-2025")
+REALTIME_MODEL = os.getenv("GEMINI_REALTIME_MODEL", "gemini-3.1-flash-live-preview")
 SIP_OUTBOUND_TRUNK_ID = os.getenv("SIP_OUTBOUND_TRUNK_ID", "")
 QUIET_SECONDS = float(os.getenv("QUIET_SECONDS", "1.5"))
 MAX_CALL_SECONDS = int(os.getenv("MAX_CALL_SECONDS", "900"))
-SILENCE_NUDGE_SECONDS = float(os.getenv("SILENCE_NUDGE_SECONDS", "5"))
+SILENCE_NUDGE_SECONDS = float(os.getenv("SILENCE_NUDGE_SECONDS", "1.5"))
 
 
 class Reporter:
@@ -132,6 +133,12 @@ def text_bridge(p: CallParams) -> bool:
     return p.mode == "dialog" and os.getenv("DIALOG_TEXT_BRIDGE", "1") == "1"
 
 
+def local_turns(p: CallParams) -> bool:
+    """Experimental, off by default (LOCAL_TURN_DETECTION=1): detect end of turn locally (Silero VAD) instead of
+    waiting for Gemini, which took 3-6 s per reply on telephone audio."""
+    return p.mode == "phone" and os.getenv("LOCAL_TURN_DETECTION", "0") == "1"
+
+
 def build_model(p: CallParams) -> google.realtime.RealtimeModel:
     lang = LANGUAGES.get(p.language, LANGUAGES["en"])
     extra: dict = {}
@@ -141,8 +148,9 @@ def build_model(p: CallParams) -> google.realtime.RealtimeModel:
     if "2.5" in REALTIME_MODEL and budget >= 0:
         extra["thinking_config"] = gtypes.ThinkingConfig(thinking_budget=budget)
     sensitivity = SENSITIVITY.get(os.getenv("END_OF_SPEECH_SENSITIVITY", "high").lower())
-    if text_bridge(p):
-        # no audio input in AI Dialog; turns are driven by the text bridge
+    if text_bridge(p) or local_turns(p):
+        # AI Dialog: turns are driven by the text bridge. Phone: our own VAD
+        # decides when the callee stopped (Gemini's detection is slow on 8 kHz audio).
         detection = gtypes.AutomaticActivityDetection(disabled=True)
     else:
         detection = gtypes.AutomaticActivityDetection(
@@ -190,6 +198,8 @@ async def entrypoint(ctx: JobContext) -> None:
                     participant_identity=remote_identity,
                     participant_name=p.company or "callee",
                     wait_until_answered=True,
+                    # VN carriers start ringing late on international calls; 30 s default was too short
+                    ringing_timeout=Duration(seconds=int(os.getenv("RINGING_TIMEOUT_S", "60"))),
                 )
             )
         except api.TwirpError as e:
@@ -206,10 +216,20 @@ async def entrypoint(ctx: JobContext) -> None:
 
     agent = CallAgent(p)
     bridge = text_bridge(p)
-    session = AgentSession(
-        llm=build_model(p),
-        **({"turn_handling": {"turn_detection": "manual"}} if bridge else {}),
-    )
+    if bridge:
+        turn_opts: dict = {"turn_handling": {"turn_detection": "manual"}}
+    elif local_turns(p):
+        pause = int(os.getenv("SILENCE_DURATION_MS", "350")) / 1000
+        turn_opts = {
+            "vad": silero.VAD.load(min_silence_duration=0.25),
+            "turn_handling": {
+                "turn_detection": "vad",
+                "endpointing": {"min_delay": pause, "max_delay": max(pause, 1.5)},
+            },
+        }
+    else:
+        turn_opts = {}
+    session = AgentSession(llm=build_model(p), **turn_opts)
 
     # --- AI Dialog: pass each finished line to the other bot as text ---------
     async def _send_to_peer(text: str) -> None:
@@ -257,6 +277,13 @@ async def entrypoint(ctx: JobContext) -> None:
     @session.on("agent_state_changed")
     def _on_state(ev) -> None:
         reporter.fire("agent_state", state=ev.new_state)
+
+    if p.mode == "phone":
+        # The person on the line has no agent state; report when they speak so
+        # the backend can measure "they stopped -> agent started" for each reply.
+        @session.on("user_state_changed")
+        def _on_callee_state(ev) -> None:
+            reporter.fire("agent_state", role="callee", state=ev.new_state)
 
     @session.on("close")
     def _on_close(ev) -> None:

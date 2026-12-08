@@ -7,6 +7,8 @@ import os
 
 from livekit import api
 
+from . import telephony
+
 LIVEKIT_URL = os.getenv("LIVEKIT_URL", "http://localhost:7880")
 LIVEKIT_PUBLIC_URL = os.getenv("LIVEKIT_PUBLIC_URL", "ws://localhost:7880")
 LIVEKIT_API_KEY = os.getenv("LIVEKIT_API_KEY", "devkey")
@@ -46,6 +48,11 @@ class Rooms:
                         metadata=json.dumps(meta, ensure_ascii=False),
                     )
                 )
+
+    async def outbound_trunk(self) -> str:
+        """SIP trunk id for real calls ("" if telephony is not configured)."""
+        async with self._api() as lk:
+            return await telephony.ensure_trunk(lk)
 
     async def control(self, call_id: str, message: dict) -> None:
         async with self._api() as lk:
