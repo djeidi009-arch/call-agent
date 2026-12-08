@@ -159,7 +159,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
             {phone && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="-my-3 overflow-hidden py-3">
                 <Row label="Номер телефона" htmlFor="f-phone" error={errors.phone_number} errorId="err-phone_number">
-                  <Input id="f-phone" {...invalid("phone_number")} value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 90 123 4567" inputMode="tel" autoComplete="tel" className="max-w-[260px] tabular" />
+                  <Input id="f-phone" {...invalid("phone_number")} value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 90 123 4567" inputMode="tel" autoComplete="tel" className="max-w-[188px] tabular" />
                 </Row>
               </motion.div>
             )}
