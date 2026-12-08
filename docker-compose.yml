@@ -1,0 +1,39 @@
+services:
+  livekit:
+    image: livekit/livekit-server:v1.13.11
+    command: --config /etc/livekit.yaml
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY:-devkey}: ${LIVEKIT_API_SECRET:-devsecret-change-me-0123456789abcdef}"
+    volumes:
+      - ./livekit.yaml:/etc/livekit.yaml:ro
+    ports:
+      - "7880:7880"
+      - "7881:7881"
+      - "50000-50100:50000-50100/udp"
+      # the web UI is served from this network namespace too (see `web`)
+      - "8000:8000"
+    restart: unless-stopped
+
+  web:
+    build: ./web
+    # Shares livekit's network so everything talks over localhost.
+    network_mode: "service:livekit"
+    env_file: .env
+    environment:
+      LIVEKIT_URL: http://localhost:7880
+      LIVEKIT_PUBLIC_URL: ws://localhost:7880
+      DB_PATH: /data/calls.db
+    volumes:
+      - ./data:/data
+    depends_on: [livekit]
+    restart: unless-stopped
+
+  agent:
+    build: ./agent
+    network_mode: "service:livekit"
+    env_file: .env
+    environment:
+      LIVEKIT_URL: ws://localhost:7880
+      BACKEND_URL: http://localhost:8000
+    depends_on: [livekit, web]
+    restart: unless-stopped

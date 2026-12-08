@@ -1,0 +1,174 @@
+import os
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+os.environ["CALL_AGENT_NO_APP"] = "1"
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "web"))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.db import DB  # noqa: E402
+from app.main import INTERNAL_TOKEN, create_app  # noqa: E402
+
+
+class FakeRooms:
+    def __init__(self):
+        self.started, self.controls, self.stopped = [], [], []
+
+    async def start(self, call_id, agents):
+        self.started.append((call_id, agents))
+
+    async def control(self, call_id, message):
+        self.controls.append((call_id, message))
+
+    async def stop(self, call_id):
+        self.stopped.append(call_id)
+
+    def listener_token(self, call_id):
+        return "tok"
+
+
+class FakeTranslator:
+    enabled = True
+
+    async def translate(self, text, lang, context=None):
+        return f"RU:{text}"
+
+    async def summarize(self, goal, transcript, names):
+        return "**Итог**: ok"
+
+
+@pytest.fixture
+def env(tmp_path):
+    rooms = FakeRooms()
+    app = create_app(DB(str(tmp_path / "t.db")), rooms, FakeTranslator())
+    with TestClient(app) as client:
+        yield client, rooms
+
+
+H = {"X-Internal-Token": INTERNAL_TOKEN}
+
+
+def new_call(client, **kw):
+    body = {"goal": "Узнать про ремонт", "company": "Vinhomes", "language": "vi", **kw}
+    r = client.post("/api/calls", json=body)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_dialog_dispatches_caller_and_callee(env):
+    client, rooms = env
+    call = new_call(client, callee_persona="busy")
+    (cid, agents), = rooms.started
+    assert cid == call["id"]
+    assert [a["role"] for a in agents] == ["caller", "callee"]
+    assert agents[0]["goal"] == "Узнать про ремонт"
+    assert agents[1]["callee_persona"] == "busy"
+    assert client.get("/api/calls").json()[0]["status"] == "starting"
+
+
+def test_phone_mode_requires_trunk(env):
+    client, _ = env
+    r = client.post("/api/calls", json={"goal": "abc", "mode": "phone", "phone_number": "+84123"})
+    assert r.status_code == 400
+
+
+def test_lines_are_translated_and_streamed(env):
+    client, _ = env
+    call = new_call(client)
+    cid = call["id"]
+    with client.websocket_connect(f"/ws?call={cid}") as ws:
+        r = client.post(f"/internal/calls/{cid}/events", headers=H,
+                        json={"type": "line", "role": "callee", "speaker": "callee", "text": "Alo, Vinhomes"})
+        assert r.status_code == 200
+        ev = ws.receive_json()
+        assert ev["type"] == "line" and ev["line"]["text"] == "Alo, Vinhomes"
+        ev = ws.receive_json()
+        assert ev == {"type": "translation", "id": ev["id"], "translation": "RU:Alo, Vinhomes"}
+    lines = client.get(f"/api/calls/{cid}").json()["lines"]
+    assert lines[0]["translation"] == "RU:Alo, Vinhomes"
+
+
+def test_internal_events_need_token(env):
+    client, _ = env
+    cid = new_call(client)["id"]
+    r = client.post(f"/internal/calls/{cid}/events", json={"type": "line", "text": "x"})
+    assert r.status_code == 401
+
+
+def test_hint_and_action_go_to_room(env):
+    client, rooms = env
+    cid = new_call(client)["id"]
+    client.post(f"/internal/calls/{cid}/events", headers=H, json={"type": "status", "role": "caller", "status": "live"})
+    r = client.post(f"/api/calls/{cid}/hint", json={"text": "спроси про субботу", "now": True})
+    assert r.status_code == 200
+    r = client.post(f"/api/calls/{cid}/action", json={"action": "ask_price"})
+    assert r.status_code == 200
+    assert rooms.controls == [
+        (cid, {"type": "hint", "target": "caller", "text": "спроси про субботу", "now": True}),
+        (cid, {"type": "action", "target": "caller", "action": "ask_price"}),
+    ]
+    assert len(client.get(f"/api/calls/{cid}").json()["hints"]) == 2
+
+
+def test_caller_end_finishes_call_and_summarizes(env):
+    client, rooms = env
+    cid = new_call(client)["id"]
+    client.post(f"/internal/calls/{cid}/events", headers=H,
+                json={"type": "line", "role": "caller", "speaker": "caller", "text": "Hi"})
+    # callee leaving does not end the call
+    client.post(f"/internal/calls/{cid}/events", headers=H, json={"type": "status", "role": "callee", "status": "ended"})
+    assert client.get(f"/api/calls/{cid}").json()["status"] == "starting"
+    client.post(f"/internal/calls/{cid}/events", headers=H, json={"type": "status", "role": "caller", "status": "ended"})
+    assert client.get(f"/api/calls/{cid}").json()["status"] == "ended"
+    assert cid in rooms.stopped
+    for _ in range(40):
+        if client.get(f"/api/calls/{cid}").json()["summary"]:
+            break
+        time.sleep(0.1)
+    assert client.get(f"/api/calls/{cid}").json()["summary"] == "**Итог**: ok"
+    # ended calls refuse hints
+    assert client.post(f"/api/calls/{cid}/hint", json={"text": "x"}).status_code == 409
+
+
+def test_index_served(env):
+    client, _ = env
+    r = client.get("/")
+    assert r.status_code == 200 and "Решала" in r.text
+    assert client.get("/static/app.js").status_code == 200
+
+
+def test_turn_timer_measures_pause_between_sides():
+    from app.main import TurnTimer
+    t = TurnTimer()
+    assert t.update("c", "callee", "speaking", 0.0) is None
+    assert t.update("c", "callee", "listening", 2.0) is None
+    assert t.update("c", "caller", "thinking", 2.3) is None
+    assert t.update("c", "caller", "speaking", 3.5) == 1.5
+    # a second "speaking" without the other side stopping is not a new gap
+    assert t.update("c", "caller", "speaking", 4.0) is None
+
+
+def test_translator_falls_back_when_model_missing():
+    import asyncio
+    from google.genai import errors
+    from app import llm
+
+    calls = []
+
+    class Models:
+        async def generate_content(self, model, contents, config=None):
+            calls.append(model)
+            if model != llm.FALLBACK_MODEL:
+                raise errors.ClientError(404, {"error": {"message": "not found"}})
+            return type("R", (), {"text": " Привет "})()
+
+    tr = llm.Translator(api_key="x")
+    tr._client = type("C", (), {"aio": type("A", (), {"models": Models()})()})()
+    tr.models["translate"] = "gemini-flash-lite-latest"
+    assert asyncio.run(tr.translate("Hi", "en")) == "Привет"
+    assert calls == ["gemini-flash-lite-latest", llm.FALLBACK_MODEL]
+    assert tr.models["translate"] == llm.FALLBACK_MODEL

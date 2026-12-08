@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Решала · Call Agent</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="logo">☎</span>
+      <span>Решала</span>
+      <button id="theme" class="icon-btn" title="Сменить тему">◐</button>
+    </div>
+    <button id="new-call" class="btn primary wide">+ Новый звонок</button>
+    <div class="history-title">История</div>
+    <ul id="history" class="history"></ul>
+  </aside>
+
+  <main id="main">
+    <!-- New call form -->
+    <section id="view-new" class="view">
+      <h1>Новый звонок</h1>
+      <p class="muted">Опишите, что нужно выяснить. Агент позвонит от вашего имени и будет добиваться цели. Перевод на русский и подсказки — в реальном времени.</p>
+      <div id="warn-key" class="banner warn" hidden>Не задан <code>GOOGLE_API_KEY</code> — перевод и саммари отключены, агенты не заговорят.</div>
+
+      <form id="call-form" class="form">
+        <div class="seg" role="radiogroup" aria-label="Режим">
+          <label><input type="radio" name="mode" value="dialog" checked><span>AI Dialog <small>тест: два агента</small></span></label>
+          <label><input type="radio" name="mode" value="phone"><span>Реальный звонок <small id="phone-note">телефония не настроена</small></span></label>
+        </div>
+
+        <div class="row">
+          <label class="field"><span>Язык звонка</span>
+            <select name="language"><option value="vi">Вьетнамский</option><option value="en">Английский</option></select>
+          </label>
+          <label class="field"><span>Куда звоним</span>
+            <input name="company" placeholder="напр. Управляющая компания Vinhomes">
+          </label>
+        </div>
+
+        <label class="field phone-only"><span>Номер телефона</span>
+          <input name="phone_number" placeholder="+84..." inputmode="tel">
+        </label>
+
+        <label class="field"><span>Цель звонка</span>
+          <textarea name="goal" rows="3" required placeholder="напр. Узнать, когда починят протечку в ванной в квартире 1205, и записать мастера на ближайшие дни"></textarea>
+        </label>
+        <label class="field"><span>Факты, которые агент может сообщить <small>по запросу, не всё сразу</small></span>
+          <textarea name="context" rows="3" placeholder="Квартира 1205, корпус S2.03. Телефон для связи +84 ... Удобно после 14:00."></textarea>
+        </label>
+
+        <details class="more">
+          <summary>Голоса и персонаж компании</summary>
+          <div class="row">
+            <label class="field"><span>Моё имя</span><input name="caller_name" value="Nikita"></label>
+            <label class="field"><span>Мой голос</span><select name="caller_voice" class="voices"></select></label>
+            <label class="field dialog-only"><span>Голос компании</span><select name="callee_voice" class="voices"></select></label>
+          </div>
+          <label class="field dialog-only"><span>Как ведёт себя «компания» в тесте</span>
+            <textarea name="callee_persona" rows="3" placeholder="напр. Диспетчер, занята, мастер свободен только через неделю, просит номер заявки"></textarea>
+          </label>
+        </details>
+
+        <div class="actions">
+          <button class="btn primary" type="submit" id="start-btn">Позвонить</button>
+          <span id="form-error" class="error"></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- Call view -->
+    <section id="view-call" class="view call" hidden>
+      <header class="call-head">
+        <div>
+          <h1 id="call-title"></h1>
+          <div class="meta"><span id="call-status" class="badge"></span><span id="call-meta" class="muted"></span></div>
+        </div>
+        <div class="head-actions">
+          <button id="listen" class="btn">🔈 Слушать</button>
+          <button id="stop" class="btn danger">Завершить</button>
+        </div>
+      </header>
+
+      <div class="call-body">
+        <div class="transcript-wrap">
+          <div id="goal-card" class="goal-card"></div>
+          <div id="call-error" class="banner error-banner" hidden></div>
+          <div id="transcript" class="transcript"></div>
+          <div id="typing" class="typing" hidden></div>
+          <div id="summary" class="summary" hidden>
+            <div class="summary-head"><h2>Итог звонка</h2><button id="resummarize" class="btn small">Обновить</button></div>
+            <div id="summary-text"></div>
+          </div>
+        </div>
+
+        <aside class="control">
+          <h2>Управление</h2>
+          <div id="quick" class="quick"></div>
+          <form id="hint-form" class="hint-form">
+            <textarea id="hint-text" rows="3" placeholder="Подсказка агенту по-русски, напр. «Спроси, можно ли в субботу»"></textarea>
+            <div class="hint-opts">
+              <label class="check"><input type="checkbox" id="hint-now" checked> сказать в ближайшую паузу</label>
+              <select id="hint-target" class="dialog-only">
+                <option value="caller">мне (агенту)</option>
+                <option value="callee">компании (тест)</option>
+              </select>
+              <button class="btn primary small" type="submit">Отправить</button>
+            </div>
+          </form>
+          <ul id="hints" class="hints"></ul>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>
