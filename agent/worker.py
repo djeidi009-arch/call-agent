@@ -30,7 +30,7 @@ from livekit.agents import (
     get_job_context,
     room_io,
 )
-from livekit.plugins import google
+from livekit.plugins import google, silero
 
 from prompts import LANGUAGES, QUICK_ACTIONS, CallParams, instructions_for
 
@@ -132,6 +132,12 @@ def text_bridge(p: CallParams) -> bool:
     return p.mode == "dialog" and os.getenv("DIALOG_TEXT_BRIDGE", "1") == "1"
 
 
+def local_turns(p: CallParams) -> bool:
+    """Phone calls: detect end of the callee's turn locally (Silero VAD) instead of
+    waiting for Gemini, which took 3-6 s per reply on telephone audio."""
+    return p.mode == "phone" and os.getenv("LOCAL_TURN_DETECTION", "1") != "0"
+
+
 def build_model(p: CallParams) -> google.realtime.RealtimeModel:
     lang = LANGUAGES.get(p.language, LANGUAGES["en"])
     extra: dict = {}
@@ -141,8 +147,9 @@ def build_model(p: CallParams) -> google.realtime.RealtimeModel:
     if "2.5" in REALTIME_MODEL and budget >= 0:
         extra["thinking_config"] = gtypes.ThinkingConfig(thinking_budget=budget)
     sensitivity = SENSITIVITY.get(os.getenv("END_OF_SPEECH_SENSITIVITY", "high").lower())
-    if text_bridge(p):
-        # no audio input in AI Dialog; turns are driven by the text bridge
+    if text_bridge(p) or local_turns(p):
+        # AI Dialog: turns are driven by the text bridge. Phone: our own VAD
+        # decides when the callee stopped (Gemini's detection is slow on 8 kHz audio).
         detection = gtypes.AutomaticActivityDetection(disabled=True)
     else:
         detection = gtypes.AutomaticActivityDetection(
@@ -206,10 +213,20 @@ async def entrypoint(ctx: JobContext) -> None:
 
     agent = CallAgent(p)
     bridge = text_bridge(p)
-    session = AgentSession(
-        llm=build_model(p),
-        **({"turn_handling": {"turn_detection": "manual"}} if bridge else {}),
-    )
+    if bridge:
+        turn_opts: dict = {"turn_handling": {"turn_detection": "manual"}}
+    elif local_turns(p):
+        pause = int(os.getenv("SILENCE_DURATION_MS", "350")) / 1000
+        turn_opts = {
+            "vad": silero.VAD.load(min_silence_duration=0.25),
+            "turn_handling": {
+                "turn_detection": "vad",
+                "endpointing": {"min_delay": pause, "max_delay": max(pause, 1.5)},
+            },
+        }
+    else:
+        turn_opts = {}
+    session = AgentSession(llm=build_model(p), **turn_opts)
 
     # --- AI Dialog: pass each finished line to the other bot as text ---------
     async def _send_to_peer(text: str) -> None:

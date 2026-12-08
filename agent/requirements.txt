@@ -1,2 +1,2 @@
-livekit-agents[google]~=1.9.1
+livekit-agents[google,silero]~=1.9.1
 python-dotenv>=1.0
