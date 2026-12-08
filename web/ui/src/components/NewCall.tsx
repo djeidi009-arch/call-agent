@@ -204,7 +204,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
                       <Row label="Голос компании" htmlFor="f-callee-voice">
                         <div className="w-full max-w-[260px]"><NativeSelect id="f-callee-voice" value={form.callee_voice} onChange={set("callee_voice")}>{voiceOptions}</NativeSelect></div>
                       </Row>
-                      <Row label="Поведение компании" htmlFor="f-persona" note="Только для теста: как ведёт себя второй агент.">
+                      <Row label="Сценарий теста" htmlFor="f-persona" note="Только для теста: как ведёт себя второй агент.">
                         <Textarea id="f-persona" rows={3} value={form.callee_persona ?? ""} onChange={set("callee_persona")} placeholder="Например: диспетчер занята, мастер свободен только через неделю, просит номер заявки" />
                       </Row>
                     </>
@@ -236,7 +236,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
   );
 }
 
-/** Table-style form row: label on the left on wide containers, above the control on narrow ones.
+/** Table-style form row (label column = width of the longest label, «Номер телефона», + 16px gap): label on the left on wide containers, above the control on narrow ones.
  *  The label keeps the baseline of the control's first line and never re-centres. */
 function Row({ label, htmlFor, labelId, top = "@2xl:pt-[12px]", note, error, errorId, children }: {
   label: string; htmlFor?: string; labelId?: string; top?: string; note?: React.ReactNode;
@@ -244,9 +244,9 @@ function Row({ label, htmlFor, labelId, top = "@2xl:pt-[12px]", note, error, err
 }) {
   const Label = htmlFor ? "label" : "span";
   return (
-    <div className="grid gap-1.5 @2xl:grid-cols-[148px_minmax(0,1fr)] @2xl:gap-x-4">
+    <div className="grid gap-1.5 @2xl:grid-cols-[113px_minmax(0,1fr)] @2xl:gap-x-4">
       {label ? (
-        <Label htmlFor={htmlFor} id={labelId} className={cn("text-[14px] leading-5 text-ink", top)}>{label}</Label>
+        <Label htmlFor={htmlFor} id={labelId} className={cn("text-[14px] leading-5 text-ink @2xl:whitespace-nowrap", top)}>{label}</Label>
       ) : <span className="hidden @2xl:block" />}
       <div className="grid min-w-0 content-start gap-1.5">
         {children}
