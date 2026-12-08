@@ -16,6 +16,7 @@ import os
 import time
 
 import aiohttp
+from google.protobuf.duration_pb2 import Duration
 from dotenv import load_dotenv
 from google.genai import types as gtypes
 from livekit import api, rtc
@@ -197,6 +198,8 @@ async def entrypoint(ctx: JobContext) -> None:
                     participant_identity=remote_identity,
                     participant_name=p.company or "callee",
                     wait_until_answered=True,
+                    # VN carriers start ringing late on international calls; 30 s default was too short
+                    ringing_timeout=Duration(seconds=int(os.getenv("RINGING_TIMEOUT_S", "60"))),
                 )
             )
         except api.TwirpError as e:
