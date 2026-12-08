@@ -1,4 +1,4 @@
-import { Bot, Languages, PhoneCall, PhoneOutgoing, Plus, Radio } from "lucide-react";
+import { Bot, Languages, PhoneCall, PhoneOutgoing, Plus, Radio, SlidersHorizontal } from "lucide-react";
 import type { Meta } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -27,8 +27,10 @@ export function Logo() {
 }
 
 export function Sidebar({
-  meta, filter, counts, onFilter, onNew, newActive,
+  meta, filter, counts, onFilter, onNew, newActive, onSettings, settingsActive,
 }: {
+  onSettings: () => void;
+  settingsActive: boolean;
   meta: Meta | null;
   filter: Filter;
   counts: Record<Filter, number>;
@@ -45,7 +47,7 @@ export function Sidebar({
       </Button>
       <nav aria-label="Звонки" className="grid gap-0.5">
         {FILTERS.map(({ id, label, icon: Icon }) => {
-          const active = filter === id;
+          const active = filter === id && !settingsActive;
           return (
             <button
               key={id}
@@ -68,6 +70,20 @@ export function Sidebar({
         })}
       </nav>
 
+      <nav aria-label="Настройки" className="grid gap-0.5">
+        <button
+          onClick={onSettings}
+          aria-current={settingsActive ? "page" : undefined}
+          className={cn(
+            "flex h-10 items-center gap-3 rounded-xl px-3 text-left text-[14px] font-semibold transition-colors duration-200",
+            settingsActive ? "bg-panel text-ink shadow-[0_1px_2px_rgb(16_24_40/0.06)]" : "text-muted hover:bg-panel/60 hover:text-ink",
+          )}
+        >
+          <SlidersHorizontal className="size-[18px]" strokeWidth={1.75} />
+          <span className="flex-1">Голоса и персонаж</span>
+        </button>
+      </nav>
+
       <div className="mt-auto grid gap-3 rounded-2xl bg-panel/70 p-3.5">
         <span className="text-[12px] font-semibold text-muted">Система</span>
         <SystemRow ok={!!meta?.telephony} icon={PhoneOutgoing} on="Телефония подключена" off="Телефония не настроена" />
@@ -80,7 +96,7 @@ export function Sidebar({
 function SystemRow({ ok, icon: Icon, on, off }: { ok: boolean; icon: typeof PhoneCall; on: string; off: string }) {
   return (
     <div className="flex items-center gap-2.5 text-[13px] font-medium">
-      <Icon className={cn("size-4", ok ? "text-ok" : "text-warn")} strokeWidth={1.75} />
+      <Icon className={cn("size-4", ok ? "text-muted" : "text-warn")} strokeWidth={1.75} />
       <span className={ok ? "text-ink" : "text-warn"}>{ok ? on : off}</span>
     </div>
   );

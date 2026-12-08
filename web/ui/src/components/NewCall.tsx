@@ -1,32 +1,21 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Bot, ChevronDown, Loader2, Lock, PhoneOutgoing } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, Bot, Loader2, Lock, PhoneOutgoing } from "lucide-react";
 import { post, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
-import { Label } from "./ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Row } from "./FormRow";
+import { useSettings } from "@/lib/settings";
 import { Textarea } from "./ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 
 export type Draft = Partial<CallParams> & { mode?: Mode; language?: "vi" | "en" };
 
 const STORE = "reshala:new-call-draft";
-const DEFAULTS: Draft = { language: "vi", caller_name: "Nikita", caller_voice: "Puck", callee_voice: "Kore" };
+const DEFAULTS: Draft = { language: "vi" };
 const LANG_NAME = { vi: "по-вьетнамски", en: "по-английски" } as const;
 
-// Gemini voice styles, as Google describes them, so the list is not just star names.
-const VOICE_STYLE: Record<string, string> = {
-  Zephyr: "яркий", Puck: "бодрый", Charon: "деловой", Kore: "уверенный", Fenrir: "живой",
-  Leda: "молодой", Orus: "твёрдый", Aoede: "лёгкий", Callirrhoe: "спокойный", Autonoe: "яркий",
-  Enceladus: "с придыханием", Iapetus: "чёткий", Umbriel: "спокойный", Algieba: "мягкий",
-  Despina: "мягкий", Erinome: "чёткий", Algenib: "с хрипотцой", Rasalgethi: "деловой",
-  Laomedeia: "бодрый", Achernar: "тихий", Alnilam: "твёрдый", Schedar: "ровный", Gacrux: "зрелый",
-  Pulcherrima: "напористый", Achird: "дружелюбный", Zubenelgenubi: "непринуждённый",
-  Vindemiatrix: "бережный", Sadachbia: "энергичный", Sadaltager: "знающий", Sulafat: "тёплый",
-};
-const voiceLabel = (v: string) => (VOICE_STYLE[v] ? `${v} — ${VOICE_STYLE[v]}` : v);
 
 type Errors = Partial<Record<"goal" | "company" | "phone_number", string>>;
 
@@ -45,7 +34,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
   /** opens the same form as a test dialog (used when telephony is not set up) */
   onTest?: () => void;
 }) {
-  const [more, setMore] = useState(false);
+  const settings = useSettings();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
@@ -91,7 +80,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
     }
     setBusy(true); setErr(null);
     try {
-      const call = await post<Call>("/api/calls", { ...form, mode });
+      const call = await post<Call>("/api/calls", { ...form, ...settings, mode });
       localStorage.removeItem(STORE);
       onStarted(call);
     } catch (e) {
@@ -109,16 +98,10 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
     name: k, "aria-invalid": errors[k] ? true : undefined, "aria-describedby": errors[k] ? `err-${k}` : undefined,
   });
 
-  const voiceSelect = (id: string, key: "caller_voice" | "callee_voice") => (
-    <Select value={form[key]} onValueChange={(v) => setForm((f) => ({ ...f, [key]: v }))}>
-      <SelectTrigger id={id} className="w-full max-w-[260px]"><SelectValue /></SelectTrigger>
-      <SelectContent position="popper" sideOffset={6} className="max-h-72 w-[var(--radix-select-trigger-width)]">{meta?.voices.map((v) => <SelectItem key={v} value={v}>{voiceLabel(v)}</SelectItem>)}</SelectContent>
-    </Select>
-  );
   const next = phone
     ? form.company?.trim() && form.phone_number?.trim()
-      ? <>Позвоним в <b className="font-semibold text-ink">{form.company.trim()}</b> на номер <b className="font-semibold text-ink tabular">{form.phone_number.trim()}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.</>
-      : <>Агент заговорит {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.</>
+      ? <>Позвоним в <b className="font-semibold text-ink">{form.company.trim()}</b> на номер <b className="font-semibold text-ink tabular">{form.phone_number.trim()}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {settings.caller_name.trim() || "без имени"}.</>
+      : <>Агент заговорит {LANG_NAME[form.language ?? "vi"]} от имени {settings.caller_name.trim() || "без имени"}.</>
     : <>Второй агент сыграет компанию, разговор пойдёт {LANG_NAME[form.language ?? "vi"]}.</>;
 
   return (
@@ -192,48 +175,19 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
 
           <Row
             label="Для агента" htmlFor="f-context"
-            note={<><Lock className="mt-[3px] size-3.5 shrink-0 text-brand" strokeWidth={2} /> Агент назовёт это, только если компания спросит. Можно оставить пустым.</>}
+            note={<><Lock className="mt-[3px] size-3.5 shrink-0 text-faint" strokeWidth={2} /> Агент назовёт это, только если компания спросит. Можно оставить пустым.</>}
           >
             <Textarea id="f-context" rows={2} value={form.context ?? ""} onChange={set("context")} placeholder="Что можно сообщить, если спросят: квартира 1205, корпус S2.03, удобно после 14:00" />
           </Row>
         </div>
 
-        <section className="border-y border-line">
-          <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} aria-controls="voices-panel" className="flex w-full items-center gap-3 py-4 text-left">
-            <span className="flex-1">
-              <span className="block text-[14px] font-semibold">Голоса и персонаж</span>
-              <span className="block text-[13px] text-muted">{form.caller_name || "Без имени"}, голос {form.caller_voice}{!phone && `; компания: ${form.callee_voice}`}</span>
-            </span>
-            <ChevronDown className={cn("size-[18px] text-muted transition-transform duration-300", more && "rotate-180")} />
-          </button>
-          <AnimatePresence initial={false}>
-            {more && (
-              <motion.div id="voices-panel" role="region" aria-label="Голоса и персонаж" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-                <div className="grid gap-6 pb-6 pt-2">
-                  <Row label="Моё имя" htmlFor="f-name">
-                    <Input id="f-name" value={form.caller_name ?? ""} onChange={set("caller_name")} className="max-w-[260px]" />
-                  </Row>
-                  <Row label="Мой голос" htmlFor="f-voice">
-                    {voiceSelect("f-voice", "caller_voice")}
-                  </Row>
-                  {!phone && (
-                    <>
-                      <Row label="Голос компании" htmlFor="f-callee-voice">
-                        {voiceSelect("f-callee-voice", "callee_voice")}
-                      </Row>
-                      <Row label="Сценарий теста" htmlFor="f-persona" note="Только для теста: как ведёт себя второй агент.">
-                        <Textarea id="f-persona" rows={3} value={form.callee_persona ?? ""} onChange={set("callee_persona")} placeholder="Например: диспетчер занята, мастер свободен только через неделю, просит номер заявки" />
-                      </Row>
-                    </>
-                  )}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </section>
+        {!phone && (
+          <Row label="Сценарий теста" htmlFor="f-persona" note="Как ведёт себя второй агент, который играет компанию.">
+            <Textarea id="f-persona" rows={2} value={form.callee_persona ?? ""} onChange={set("callee_persona")} placeholder="Например: диспетчер занята, мастер свободен только через неделю, просит номер заявки" />
+          </Row>
+        )}
 
         <div className="sticky bottom-0 -mx-4 bg-panel/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-          <Row label="">
             <div className="flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
               <Button type="submit" size="lg" disabled={busy || noLine} aria-busy={busy} className="shrink-0 sm:min-w-[180px]">
                 {busy ? <Loader2 className="size-[18px] animate-spin" /> : phone ? <PhoneOutgoing className="size-[18px]" /> : <Bot className="size-[18px]" />}
@@ -243,33 +197,8 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
                 ? <p role="alert" className="text-[14px] text-danger">{err}</p>
                 : <p className={cn("max-w-[56ch] text-[13px] leading-snug text-muted", !phone && "hidden sm:block")}>{next}</p>}
             </div>
-          </Row>
         </div>
       </form>
     </div>
   );
 }
-
-/** Table-style form row (label column = width of the longest label, «Номер телефона», + 16px gap): label on the left on wide containers, above the control on narrow ones.
- *  The label keeps the baseline of the control's first line and never re-centres. */
-function Row({ label, htmlFor, labelId, top = "@2xl:pt-[12px]", note, error, errorId, children }: {
-  label: string; htmlFor?: string; labelId?: string; top?: string; note?: React.ReactNode;
-  error?: string | null; errorId?: string; children: React.ReactNode;
-}) {
-
-  return (
-    <div className="grid gap-1.5 @2xl:grid-cols-[113px_minmax(0,1fr)] @2xl:gap-x-4">
-      {label ? (
-        htmlFor
-          ? <Label htmlFor={htmlFor} id={labelId} className={cn("block text-[14px] leading-5 font-normal text-ink @2xl:whitespace-nowrap", top)}>{label}</Label>
-          : <span id={labelId} className={cn("text-[14px] leading-5 text-ink @2xl:whitespace-nowrap", top)}>{label}</span>
-      ) : <span className="hidden @2xl:block" />}
-      <div className="grid min-w-0 content-start gap-1.5">
-        {children}
-        {note && <p className="flex items-start gap-1.5 text-[13px] leading-snug text-muted">{note}</p>}
-        {error && <p id={errorId} role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
-      </div>
-    </div>
-  );
-}
-

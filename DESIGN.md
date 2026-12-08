@@ -10,22 +10,23 @@ A calm, light inbox console. Soft cool-grey ground, white rounded panels, hairli
 
 | Token | Hex | Use |
 |---|---|---|
-| ground | #ECEEF1 | page behind panels |
-| canvas | #F6F7F9 | transcript area, inputs on white, quiet fills |
-| panel | #FFFFFF | panels, company bubbles |
-| line / line-strong | #E5E7EB / #D6D9DF | dividers / field borders |
-| ink | #15171A | text, send button |
-| muted | #5B606B | secondary text (≥4.5:1 on white and canvas) |
-| faint | #686D77 | placeholders, timestamps |
-| brand | #157347 | agent bubbles, primary buttons, live state |
-| brand-hover | #0F6239 | hover / pressed |
-| brand-soft / brand-tint / brand-line | #E6F4EC / #F2FAF5 / #BFE3CD | mint cards, selected list row, hint chips |
-| brand-ink | #0B4A2B | text on mint |
-| on-brand-soft | #D3EEDE | original-language text inside green bubbles |
-| danger / danger-soft | #C8362A / #FDEEEC | end call, hang up, errors |
-| warn / warn-soft | #9A5B06 / #FDF3E1 | dialing, setup warnings |
+Palette «Лаванда» (chosen by Nikita, 2026-12-08): one accent for selection, focus, live status, hints and agent bubbles. Icons are ink/muted, never coloured. Red and amber appear only for problems. The only gradient is the primary CTA, made from the same accent.
 
-Contact avatars take one of six soft tints by name hash (`lib/format.ts`).
+| ground | #F3F2F8 | page behind panels |
+| canvas | #F7F6FB | transcript area, quiet fills |
+| panel | #FFFFFF | panels, company bubbles |
+| line / line-strong | #E9E7F1 / #D9D6E4 | dividers / field borders |
+| ink | #1C1A2E | text, logo, send button |
+| muted / faint | #6B6882 / #7D7A92 | secondary text, icons / placeholders, timestamps |
+| brand | #6C5CE7 | accent: selection, focus ring, live dot, counters |
+| brand-hover | #5B4BD6 | hover / pressed |
+| brand-soft / brand-tint / brand-line | #EFEDFD / #F6F5FE / #DCD7FB | agent bubbles, selected list row, hint panel |
+| brand-ink | #3F32A8 | text on lavender |
+| gradient-cta | #6C5CE7 → #9B87F5 | primary button only, one per screen |
+| danger / danger-soft | #D4493F / #FCEFEE | end call, errors |
+| warn / warn-soft | #A8691A / #FBF3E4 | dialing, setup warnings |
+
+Contact avatars take one of four lavender/grey tints by name hash (`lib/format.ts`).
 
 ## Type
 

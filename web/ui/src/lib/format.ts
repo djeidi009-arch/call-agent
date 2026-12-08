@@ -20,13 +20,12 @@ export function initials(name: string) {
   return (w[0][0] + (w[1]?.[0] ?? "")).toUpperCase();
 }
 
+// Avatars stay inside the «Лаванда» palette: lavender and cool greys, never a rainbow.
 const TINTS = [
-  ["#E8F1FD", "#1F4E8C"],
-  ["#FDF0E6", "#8A4513"],
-  ["#F1ECFC", "#4D3591"],
-  ["#E9F6F4", "#14605A"],
-  ["#FCEBF1", "#8C2A4F"],
-  ["#F3F1E6", "#5E5418"],
+  ["#EFEDFD", "#3F32A8"],
+  ["#F1F0F5", "#4A475E"],
+  ["#E9E7F7", "#4D3F9E"],
+  ["#F4F3F8", "#5B5872"],
 ];
 export function tintFor(key: string) {
   let h = 0;

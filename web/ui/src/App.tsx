@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { CallList } from "./components/CallList";
 import { CallView } from "./components/CallView";
 import { NewCall, type Draft } from "./components/NewCall";
+import { Settings } from "./components/Settings";
 import { Logo, Sidebar, type Filter } from "./components/Sidebar";
 import { Button } from "./components/ui/button";
 import { TooltipProvider } from "./components/ui/tooltip";
@@ -22,6 +23,7 @@ export default function App() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [mode, setMode] = useState<Mode>("phone");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   useEffect(() => { api<Meta>("/api/meta").then(setMeta).catch(() => {}); }, []);
   useEffect(() => {
@@ -31,11 +33,11 @@ export default function App() {
   }, []);
 
   const open = useCallback((id: string) => {
-    setCurrent(id); setNewOpen(false);
+    setCurrent(id); setNewOpen(false); setSettingsOpen(false);
     history.pushState(null, "", `/?call=${id}`);
   }, []);
   const startNew = useCallback((d: Draft | null = null, m: Mode = "phone") => {
-    setDraft(d); setMode(d?.mode ?? m); setNewOpen(true); setCurrent(null);
+    setDraft(d); setMode(d?.mode ?? m); setNewOpen(true); setCurrent(null); setSettingsOpen(false);
     history.pushState(null, "", "/");
   }, []);
 
@@ -52,7 +54,8 @@ export default function App() {
   const repeat = (c: Call) =>
     startNew({ ...c.params, mode: c.mode, language: c.language });
 
-  const detail = current !== null || newOpen;
+  const openSettings = () => { setSettingsOpen(true); setNewOpen(false); setCurrent(null); history.pushState(null, "", "/"); };
+  const detail = current !== null || newOpen || settingsOpen;
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -62,7 +65,7 @@ export default function App() {
           <Button size="sm" variant="outline" onClick={() => startNew()} className={cn(newOpen && "invisible")}><Plus className="size-4" /> Новый звонок</Button>
         </header>
         <div className="flex min-h-0 flex-1 gap-3">
-          <Sidebar meta={meta} filter={filter} counts={counts} onFilter={setFilter} onNew={() => startNew()} newActive={newOpen && mode === "phone"} />
+          <Sidebar meta={meta} filter={filter} counts={counts} onFilter={setFilter} onNew={() => startNew()} newActive={newOpen && mode === "phone"} onSettings={openSettings} settingsActive={settingsOpen} />
           <main className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-[var(--radius-panel)] bg-panel shadow-[var(--shadow-panel)]">
             <CallList
               calls={calls} filter={filter} current={current} onPick={open} onFilter={setFilter}
@@ -70,7 +73,9 @@ export default function App() {
               className={cn(detail && "hidden md:flex")}
             />
             <div className={cn("min-h-0 min-w-0 flex-1", detail ? "flex" : "hidden md:flex")}>
-              {newOpen ? (
+              {settingsOpen ? (
+                <Settings meta={meta} onBack={() => setSettingsOpen(false)} />
+              ) : newOpen ? (
                 <NewCall meta={meta} draft={draft} mode={mode} onTest={() => startNew(null, "dialog")} onStarted={(c) => { reload(); open(c.id); }} onBack={() => setNewOpen(false)} />
               ) : current ? (
                 <CallView
