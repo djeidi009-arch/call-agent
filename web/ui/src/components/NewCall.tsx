@@ -174,10 +174,10 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           </Row>
 
           <Row
-            label="Что агент может сообщить" htmlFor="f-context"
+            label="Для агента" htmlFor="f-context"
             note={<><Lock className="mt-[3px] size-3.5 shrink-0 text-brand" strokeWidth={2} /> Агент назовёт это, только если компания спросит. Можно оставить пустым.</>}
           >
-            <Textarea id="f-context" rows={3} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03. Удобно после 14:00." />
+            <Textarea id="f-context" rows={2} value={form.context ?? ""} onChange={set("context")} placeholder="Что можно сообщить, если спросят: квартира 1205, корпус S2.03, удобно после 14:00" />
           </Row>
         </div>
 
@@ -244,9 +244,9 @@ function Row({ label, htmlFor, labelId, top = "@2xl:pt-[12px]", note, error, err
 }) {
   const Label = htmlFor ? "label" : "span";
   return (
-    <div className="grid gap-1.5 @2xl:grid-cols-[184px_minmax(0,1fr)] @2xl:gap-x-6">
+    <div className="grid gap-1.5 @2xl:grid-cols-[148px_minmax(0,1fr)] @2xl:gap-x-4">
       {label ? (
-        <Label htmlFor={htmlFor} id={labelId} className={cn("text-[14px] font-semibold leading-5 text-ink", top)}>{label}</Label>
+        <Label htmlFor={htmlFor} id={labelId} className={cn("text-[14px] leading-5 text-ink", top)}>{label}</Label>
       ) : <span className="hidden @2xl:block" />}
       <div className="grid min-w-0 content-start gap-1.5">
         {children}
