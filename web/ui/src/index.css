@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @theme {
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
@@ -22,6 +23,22 @@
   --color-warn: #9a5b06;
   --color-warn-soft: #fdf3e1;
   --radius-panel: 20px;
+  /* shadcn/ui semantic tokens, mapped onto the palette above */
+  --color-background: #ffffff;
+  --color-foreground: #15171a;
+  --color-primary: #157347;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f6f7f9;
+  --color-secondary-foreground: #15171a;
+  --color-accent: #f6f7f9;
+  --color-accent-foreground: #15171a;
+  --color-muted-foreground: #5b606b;
+  --color-destructive: #c8362a;
+  --color-border: #e5e7eb;
+  --color-input: #d6d9df;
+  --color-ring: #157347;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #15171a;
   /* primary CTA only: violet -> pink -> orange; the pink middle keeps white text at >= 4.5:1 */
   --gradient-cta: linear-gradient(100deg, #7c3aed 0%, #db2777 50%, #f97316 100%);
   --shadow-panel: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(16 24 40 / 0.08);

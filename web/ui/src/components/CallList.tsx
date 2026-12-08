@@ -2,6 +2,7 @@ import { Search } from "lucide-react";
 import { useMemo, useState } from "react";
 import { LANG, type CallSummary } from "@/lib/api";
 import { fmtWhen } from "@/lib/format";
+import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
 import { Avatar } from "./Avatar";
 import { FILTERS, type Filter } from "./Sidebar";
@@ -59,8 +60,8 @@ export function CallList({
         {calls === null &&
           Array.from({ length: 5 }).map((_, i) => (
             <li key={i} className="flex gap-3 rounded-2xl px-3 py-3">
-              <span className="size-10 animate-pulse rounded-full bg-canvas" />
-              <span className="grid flex-1 gap-2 py-1"><span className="h-3 w-3/4 animate-pulse rounded bg-canvas" /><span className="h-3 w-1/2 animate-pulse rounded bg-canvas" /></span>
+              <Skeleton className="size-10 rounded-full" />
+              <span className="grid flex-1 gap-2 py-1"><Skeleton className="h-3 w-3/4" /><Skeleton className="h-3 w-1/2" /></span>
             </li>
           ))}
         {calls !== null && shown.length === 0 && (

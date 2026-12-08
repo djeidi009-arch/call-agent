@@ -4,7 +4,11 @@ import { AnimatePresence, motion } from "motion/react";
 import { post, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
-import { Input, NativeSelect, Textarea } from "./ui/input";
+import { Input } from "./ui/input";
+import { Label } from "./ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./ui/select";
+import { Textarea } from "./ui/textarea";
+import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
 
 export type Draft = Partial<CallParams> & { mode?: Mode; language?: "vi" | "en" };
 
@@ -104,7 +108,12 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
     name: k, "aria-invalid": errors[k] ? true : undefined, "aria-describedby": errors[k] ? `err-${k}` : undefined,
   });
 
-  const voiceOptions = meta?.voices.map((v) => <option key={v} value={v}>{voiceLabel(v)}</option>);
+  const voiceSelect = (id: string, key: "caller_voice" | "callee_voice") => (
+    <Select value={form[key]} onValueChange={(v) => setForm((f) => ({ ...f, [key]: v }))}>
+      <SelectTrigger id={id} className="w-full max-w-[260px]"><SelectValue /></SelectTrigger>
+      <SelectContent position="popper" sideOffset={6} className="max-h-72 w-[var(--radix-select-trigger-width)]">{meta?.voices.map((v) => <SelectItem key={v} value={v}>{voiceLabel(v)}</SelectItem>)}</SelectContent>
+    </Select>
+  );
   const next = phone
     ? <>Позвоним в <b className="font-semibold text-ink">{form.company?.trim() || "…"}</b> на номер <b className="font-semibold text-ink tabular">{form.phone_number?.trim() || "…"}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.</>
     : <>Второй агент сыграет компанию, разговор пойдёт {LANG_NAME[form.language ?? "vi"]}. Вы увидите его по-русски и сможете подсказывать.</>;
@@ -166,11 +175,20 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           </AnimatePresence>
 
           <Row label="Язык" labelId="lang-label">
-            <Segmented
-              labelledBy="lang-label" value={form.language ?? "vi"}
-              onChange={(v) => setForm((f) => ({ ...f, language: v as Draft["language"] }))}
-              options={[{ value: "vi", label: "Вьетнамский" }, { value: "en", label: "Английский" }]}
-            />
+            <ToggleGroup
+              type="single" spacing={1} aria-labelledby="lang-label" value={form.language ?? "vi"}
+              onValueChange={(v) => v && setForm((f) => ({ ...f, language: v as Draft["language"] }))}
+              className="h-11 rounded-xl bg-canvas p-1"
+            >
+              {([["vi", "Вьетнамский"], ["en", "Английский"]] as const).map(([v, label]) => (
+                <ToggleGroupItem
+                  key={v} value={v}
+                  className="h-9 rounded-[9px] px-3.5 text-[14px] font-semibold text-muted hover:bg-transparent hover:text-ink data-[state=on]:bg-panel data-[state=on]:text-ink data-[state=on]:shadow-[0_1px_2px_rgb(16_24_40/0.08)]"
+                >
+                  {label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </Row>
 
           <Row
@@ -197,12 +215,12 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
                     <Input id="f-name" value={form.caller_name ?? ""} onChange={set("caller_name")} className="max-w-[260px]" />
                   </Row>
                   <Row label="Мой голос" htmlFor="f-voice">
-                    <div className="w-full max-w-[260px]"><NativeSelect id="f-voice" value={form.caller_voice} onChange={set("caller_voice")}>{voiceOptions}</NativeSelect></div>
+                    {voiceSelect("f-voice", "caller_voice")}
                   </Row>
                   {!phone && (
                     <>
                       <Row label="Голос компании" htmlFor="f-callee-voice">
-                        <div className="w-full max-w-[260px]"><NativeSelect id="f-callee-voice" value={form.callee_voice} onChange={set("callee_voice")}>{voiceOptions}</NativeSelect></div>
+                        {voiceSelect("f-callee-voice", "callee_voice")}
                       </Row>
                       <Row label="Сценарий теста" htmlFor="f-persona" note="Только для теста: как ведёт себя второй агент.">
                         <Textarea id="f-persona" rows={3} value={form.callee_persona ?? ""} onChange={set("callee_persona")} placeholder="Например: диспетчер занята, мастер свободен только через неделю, просит номер заявки" />
@@ -242,11 +260,13 @@ function Row({ label, htmlFor, labelId, top = "@2xl:pt-[12px]", note, error, err
   label: string; htmlFor?: string; labelId?: string; top?: string; note?: React.ReactNode;
   error?: string | null; errorId?: string; children: React.ReactNode;
 }) {
-  const Label = htmlFor ? "label" : "span";
+
   return (
     <div className="grid gap-1.5 @2xl:grid-cols-[113px_minmax(0,1fr)] @2xl:gap-x-4">
       {label ? (
-        <Label htmlFor={htmlFor} id={labelId} className={cn("text-[14px] leading-5 text-ink @2xl:whitespace-nowrap", top)}>{label}</Label>
+        htmlFor
+          ? <Label htmlFor={htmlFor} id={labelId} className={cn("block text-[14px] leading-5 font-normal text-ink @2xl:whitespace-nowrap", top)}>{label}</Label>
+          : <span id={labelId} className={cn("text-[14px] leading-5 text-ink @2xl:whitespace-nowrap", top)}>{label}</span>
       ) : <span className="hidden @2xl:block" />}
       <div className="grid min-w-0 content-start gap-1.5">
         {children}
@@ -280,26 +300,3 @@ function ModeCard({ checked, onSelect, icon: Icon, title, text, disabled }: {
   );
 }
 
-function Segmented({ value, onChange, options, labelledBy }: {
-  value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; labelledBy: string;
-}) {
-  return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className="inline-flex h-11 w-fit justify-self-start rounded-xl bg-canvas p-1">
-      {options.map((o) => {
-        const on = o.value === value;
-        return (
-          <label
-            key={o.value}
-            className={cn(
-              "flex cursor-pointer items-center rounded-[9px] px-3.5 text-[14px] font-semibold transition-[background-color,color,box-shadow] duration-200 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-brand",
-              on ? "bg-panel text-ink shadow-[0_1px_2px_rgb(16_24_40/0.08)]" : "text-muted hover:text-ink",
-            )}
-          >
-            <input type="radio" name={labelledBy} className="sr-only" checked={on} onChange={() => onChange(o.value)} />
-            {o.label}
-          </label>
-        );
-      })}
-    </div>
-  );
-}
