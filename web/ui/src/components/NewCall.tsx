@@ -40,10 +40,11 @@ function loadStored(): Draft | null {
   try { return JSON.parse(localStorage.getItem(STORE) ?? "null"); } catch { return null; }
 }
 
-export function NewCall({ meta, draft, onStarted, onBack }: {
-  meta: Meta | null; draft: Draft | null; onStarted: (c: Call) => void; onBack?: () => void;
+export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
+  meta: Meta | null; draft: Draft | null; mode: Mode; onStarted: (c: Call) => void; onBack?: () => void;
+  /** opens the same form as a test dialog (used when telephony is not set up) */
+  onTest?: () => void;
 }) {
-  const [mode, setMode] = useState<Mode>(draft?.mode ?? "dialog");
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -58,17 +59,17 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
   // A "call again" draft wins; otherwise pick up what was typed before leaving the form.
   useEffect(() => {
     const base = draft ?? loadStored() ?? {};
-    setForm({ ...DEFAULTS, ...base });
-    const m = base.mode ?? "dialog";
-    setMode(m === "phone" && meta?.telephony ? "phone" : "dialog");
+    const { mode: _m, ...rest } = base;
+    setForm({ ...DEFAULTS, ...rest });
     setErrors({});
-  }, [draft, meta?.telephony]);
+  }, [draft]);
 
   useEffect(() => {
-    if (Object.keys(form).length) localStorage.setItem(STORE, JSON.stringify({ ...form, mode }));
-  }, [form, mode]);
+    if (Object.keys(form).length) localStorage.setItem(STORE, JSON.stringify(form));
+  }, [form]);
 
   const phone = mode === "phone";
+  const noLine = phone && meta !== null && !meta.telephony;
 
   const validate = (): Errors => {
     const e: Errors = {};
@@ -115,7 +116,9 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
     </Select>
   );
   const next = phone
-    ? <>Позвоним в <b className="font-semibold text-ink">{form.company?.trim() || "…"}</b> на номер <b className="font-semibold text-ink tabular">{form.phone_number?.trim() || "…"}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.</>
+    ? form.company?.trim() && form.phone_number?.trim()
+      ? <>Позвоним в <b className="font-semibold text-ink">{form.company.trim()}</b> на номер <b className="font-semibold text-ink tabular">{form.phone_number.trim()}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.</>
+      : <>Агент заговорит {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.</>
     : <>Второй агент сыграет компанию, разговор пойдёт {LANG_NAME[form.language ?? "vi"]}.</>;
 
   return (
@@ -127,9 +130,11 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
               <ArrowLeft className="size-4" /> Звонки
             </Button>
           )}
-          <h1 className="text-[26px] font-bold tracking-[-0.025em]">Новый звонок</h1>
+          <h1 className="text-[26px] font-bold tracking-[-0.025em]">{phone ? "Новый звонок" : "Тестовый диалог"}</h1>
           <p className="text-[15px] leading-relaxed text-muted">
-            Агент позвонит от вашего имени. Вы увидите разговор по-русски и сможете подсказывать.
+            {phone
+              ? "Агент позвонит от вашего имени. Вы увидите разговор по-русски и сможете подсказывать."
+              : "Без телефонии и без затрат: второй агент сыграет компанию, чтобы проверить цель и сценарий."}
           </p>
         </div>
 
@@ -139,20 +144,14 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           </div>
         )}
 
-        <div className="grid gap-6">
-          <Row label="Как звоним" labelId="mode-label" top="@2xl:pt-[14px]">
-            <div role="radiogroup" aria-labelledby="mode-label" className="grid gap-2.5 sm:grid-cols-2">
-              <ModeCard
-                checked={!phone} onSelect={() => setMode("dialog")} icon={Bot}
-                title="Тестовый диалог" text="Второй агент играет компанию. Без телефонии и без затрат."
-              />
-              <ModeCard
-                checked={phone} onSelect={() => setMode("phone")} icon={PhoneOutgoing} disabled={!meta?.telephony}
-                title="Реальный звонок" text={meta?.telephony ? "Через SIP-транк на настоящий номер." : "Пока недоступно: нужно подключить телефонию."}
-              />
-            </div>
-          </Row>
+        {noLine && (
+          <div role="alert" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl border border-warn/25 bg-warn-soft px-4 py-3 text-[14px] text-warn">
+            <span className="flex-1">Телефония не подключена, поэтому настоящий звонок пока не получится.</span>
+            {onTest && <button type="button" onClick={onTest} className="font-semibold underline underline-offset-2">Проверить в тестовом диалоге</button>}
+          </div>
+        )}
 
+        <div className="grid gap-6">
           <Row label="Цель звонка" htmlFor="f-goal" error={errors.goal} errorId="err-goal">
             <Textarea
               id="f-goal" {...invalid("goal")} rows={4} value={form.goal ?? ""} onChange={set("goal")}
@@ -236,7 +235,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
         <div className="sticky bottom-0 -mx-4 bg-panel/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
           <Row label="">
             <div className="flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
-              <Button type="submit" size="lg" disabled={busy} aria-busy={busy} className="shrink-0 sm:min-w-[180px]">
+              <Button type="submit" size="lg" disabled={busy || noLine} aria-busy={busy} className="shrink-0 sm:min-w-[180px]">
                 {busy ? <Loader2 className="size-[18px] animate-spin" /> : phone ? <PhoneOutgoing className="size-[18px]" /> : <Bot className="size-[18px]" />}
                 {busy ? "Запускаю…" : phone ? "Позвонить" : "Запустить диалог"}
               </Button>
@@ -271,29 +270,6 @@ function Row({ label, htmlFor, labelId, top = "@2xl:pt-[12px]", note, error, err
         {error && <p id={errorId} role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
       </div>
     </div>
-  );
-}
-
-function ModeCard({ checked, onSelect, icon: Icon, title, text, disabled }: {
-  checked: boolean; onSelect: () => void; icon: typeof Bot; title: string; text: string; disabled?: boolean;
-}) {
-  return (
-    <label
-      className={cn(
-        "relative flex cursor-pointer gap-3 rounded-2xl border bg-panel p-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand transition-[border-color,box-shadow,background-color] duration-200",
-        checked ? "border-brand bg-brand-tint" : "border-line hover:border-line-strong",
-        disabled && "cursor-not-allowed",
-      )}
-    >
-      <input type="radio" name="mode" className="sr-only" checked={checked} disabled={disabled} onChange={onSelect} />
-      <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", checked ? "bg-brand text-white" : "bg-canvas text-muted", disabled && "bg-line/60 opacity-60")}>
-        <Icon className="size-5" strokeWidth={1.75} />
-      </span>
-      <span className="grid gap-0.5">
-        <span className={cn("text-[14px] font-bold", disabled && "text-muted")}>{title}</span>
-        <span className="text-[13px] leading-snug text-muted">{text}</span>
-      </span>
-    </label>
   );
 }
 

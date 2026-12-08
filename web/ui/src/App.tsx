@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
-import { api, isActive, type Call, type Meta } from "@/lib/api";
+import { api, isActive, type Call, type Meta, type Mode } from "@/lib/api";
 import { useCalls } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { CallList } from "./components/CallList";
@@ -21,6 +21,7 @@ export default function App() {
   const [newOpen, setNewOpen] = useState(!readId());
   const [draft, setDraft] = useState<Draft | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
+  const [mode, setMode] = useState<Mode>("phone");
 
   useEffect(() => { api<Meta>("/api/meta").then(setMeta).catch(() => {}); }, []);
   useEffect(() => {
@@ -33,8 +34,8 @@ export default function App() {
     setCurrent(id); setNewOpen(false);
     history.pushState(null, "", `/?call=${id}`);
   }, []);
-  const startNew = useCallback((d: Draft | null = null) => {
-    setDraft(d); setNewOpen(true); setCurrent(null);
+  const startNew = useCallback((d: Draft | null = null, m: Mode = "phone") => {
+    setDraft(d); setMode(d?.mode ?? m); setNewOpen(true); setCurrent(null);
     history.pushState(null, "", "/");
   }, []);
 
@@ -61,15 +62,16 @@ export default function App() {
           <Button size="sm" variant="outline" onClick={() => startNew()} className={cn(newOpen && "invisible")}><Plus className="size-4" /> Новый звонок</Button>
         </header>
         <div className="flex min-h-0 flex-1 gap-3">
-          <Sidebar meta={meta} filter={filter} counts={counts} onFilter={setFilter} onNew={() => startNew()} newActive={newOpen} />
+          <Sidebar meta={meta} filter={filter} counts={counts} onFilter={setFilter} onNew={() => startNew()} newActive={newOpen && mode === "phone"} />
           <main className="flex min-h-0 min-w-0 flex-1 overflow-hidden rounded-[var(--radius-panel)] bg-panel shadow-[var(--shadow-panel)]">
             <CallList
               calls={calls} filter={filter} current={current} onPick={open} onFilter={setFilter}
+              onTest={() => startNew(null, "dialog")} testActive={newOpen && mode === "dialog"}
               className={cn(detail && "hidden md:flex")}
             />
             <div className={cn("min-h-0 min-w-0 flex-1", detail ? "flex" : "hidden md:flex")}>
               {newOpen ? (
-                <NewCall meta={meta} draft={draft} onStarted={(c) => { reload(); open(c.id); }} onBack={() => setNewOpen(false)} />
+                <NewCall meta={meta} draft={draft} mode={mode} onTest={() => startNew(null, "dialog")} onStarted={(c) => { reload(); open(c.id); }} onBack={() => setNewOpen(false)} />
               ) : current ? (
                 <CallView
                   key={current} id={current} meta={meta}

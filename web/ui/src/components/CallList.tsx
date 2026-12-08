@@ -1,4 +1,6 @@
-import { Search } from "lucide-react";
+import { Plus, Search } from "lucide-react";
+import { Button } from "./ui/button";
+import { Tip } from "./ui/tooltip";
 import { useMemo, useState } from "react";
 import { LANG, type CallSummary } from "@/lib/api";
 import { fmtWhen } from "@/lib/format";
@@ -9,8 +11,10 @@ import { FILTERS, type Filter } from "./Sidebar";
 import { StatusDot } from "./StatusPill";
 
 export function CallList({
-  calls, filter, current, onPick, onFilter, className,
+  calls, filter, current, onPick, onFilter, onTest, testActive, className,
 }: {
+  onTest: () => void;
+  testActive: boolean;
   calls: CallSummary[] | null;
   filter: Filter;
   current: string | null;
@@ -34,7 +38,14 @@ export function CallList({
     <section aria-label="История звонков" className={cn("flex min-h-0 w-full flex-col border-line md:w-[300px] md:shrink-0 md:border-r", className)}>
       <div className="grid gap-3 px-4 pb-3 pt-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-[17px] font-bold tracking-[-0.01em]">{title}</h2>
+          <h2 className="truncate text-[17px] font-bold tracking-[-0.01em]">{title}</h2>
+          {filter === "dialog" && (
+            <Tip label="Новый тестовый диалог">
+              <Button size="icon-sm" variant="outline" onClick={onTest} aria-label="Новый тестовый диалог" aria-pressed={testActive} className={cn("ml-auto max-lg:mr-2", testActive && "bg-canvas")}>
+                <Plus className="size-4" />
+              </Button>
+            </Tip>
+          )}
           <select
             aria-label="Показать"
             value={filter}
