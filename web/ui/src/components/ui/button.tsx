@@ -8,7 +8,7 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-brand text-white hover:bg-brand-hover shadow-[0_1px_2px_rgb(11_74_43/0.25)]",
+        default: "text-white bg-[image:var(--gradient-cta)] hover:brightness-110 shadow-[0_6px_16px_-6px_rgb(219_39_119/0.5),inset_0_1px_0_rgb(255_255_255/0.22)] hover:shadow-[0_10px_22px_-8px_rgb(219_39_119/0.6),inset_0_1px_0_rgb(255_255_255/0.22)] transition-[filter,box-shadow,transform] duration-300",
         ink: "bg-ink text-white hover:bg-ink/85",
         outline: "border border-line-strong bg-panel text-ink hover:bg-canvas hover:border-faint/40",
         soft: "bg-canvas text-ink hover:bg-line/70",

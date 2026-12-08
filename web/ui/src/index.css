@@ -22,6 +22,8 @@
   --color-warn: #9a5b06;
   --color-warn-soft: #fdf3e1;
   --radius-panel: 20px;
+  /* primary CTA only: violet -> pink -> orange; the pink middle keeps white text at >= 4.5:1 */
+  --gradient-cta: linear-gradient(100deg, #7c3aed 0%, #db2777 50%, #f97316 100%);
   --shadow-panel: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(16 24 40 / 0.08);
   --shadow-pop: 0 2px 6px rgb(16 24 40 / 0.06), 0 16px 32px -16px rgb(16 24 40 / 0.18);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
