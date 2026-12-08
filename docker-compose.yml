@@ -52,8 +52,10 @@ services:
     network_mode: "service:livekit"
     env_file: .env
     environment:
-      LIVEKIT_URL: http://localhost:7880
-      LIVEKIT_PUBLIC_URL: ws://localhost:7880
+      # LIVEKIT_CLOUD_URL in .env (wss://xxx.livekit.cloud) switches to LiveKit Cloud;
+      # then calls don't depend on the home router (no port forwarding needed).
+      LIVEKIT_URL: ${LIVEKIT_CLOUD_URL:-http://localhost:7880}
+      LIVEKIT_PUBLIC_URL: ${LIVEKIT_CLOUD_URL:-ws://localhost:7880}
       DB_PATH: /data/calls.db
     volumes:
       - ./data:/data
@@ -65,7 +67,7 @@ services:
     network_mode: "service:livekit"
     env_file: .env
     environment:
-      LIVEKIT_URL: ws://localhost:7880
+      LIVEKIT_URL: ${LIVEKIT_CLOUD_URL:-ws://localhost:7880}
       BACKEND_URL: http://localhost:8000
     depends_on: [livekit, web]
     restart: unless-stopped
