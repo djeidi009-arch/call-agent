@@ -1,4 +1,5 @@
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -141,7 +142,9 @@ def test_index_served(env):
     client, _ = env
     r = client.get("/")
     assert r.status_code == 200 and "Решала" in r.text
-    assert client.get("/static/app.js").status_code == 200
+    # React build (web/ui -> web/static): index points at hashed bundles under /static/assets.
+    js = re.search(r'src="(/static/assets/[^"]+\.js)"', r.text)
+    assert js and client.get(js.group(1)).status_code == 200
 
 
 def test_turn_timer_measures_pause_between_sides():

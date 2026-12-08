@@ -83,3 +83,13 @@ Mac стоит за домашним роутером. Локальный сер
 
 - Агент представляется вашим именем. Звонить так можно только от своего имени и по своим делам.
 - Транскрипт и саммари пишет модель, поэтому важные цифры (даты, суммы, номера заявок) лучше перепроверять.
+
+## Web UI
+
+The browser UI is a React app in `web/ui` (Vite, Tailwind, shadcn-style components, React Bits-style motion, morphicons). Its build is committed to `web/static`, so Docker needs no Node. After changing the UI:
+
+```bash
+cd web/ui && npm install && npm run build   # writes ../static
+```
+
+For live editing run the backend on :8000 and `npm run dev` in `web/ui` (proxies /api and /ws). Design notes: `DESIGN.md`, `PRODUCT.md`.

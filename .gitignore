@@ -4,3 +4,7 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+.impeccable/review/
+.impeccable/mocks/
+web/ui/node_modules/
+.shadcn/
