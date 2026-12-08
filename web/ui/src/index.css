@@ -1,8 +1,7 @@
 @import "tailwindcss";
-@import "@fontsource-variable/manrope";
 
 @theme {
-  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
   --color-ground: #eceef1; /* darker than the contract's #F2F3F5 so white panels separate */
   --color-canvas: #f6f7f9;
   --color-panel: #ffffff;

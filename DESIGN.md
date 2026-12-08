@@ -29,7 +29,7 @@ Contact avatars take one of six soft tints by name hash (`lib/format.ts`).
 
 ## Type
 
-Manrope Variable (self-hosted via `@fontsource-variable/manrope`), one family. Base 14px. Steps: 12 (meta), 13 (secondary, labels), 14 (body), 15 (bubble text, goal), 17 (headers), 26 (page title). Weights 500/600/700. Timers and counts use tabular numerals (`.tabular`).
+Helvetica Neue (system stack: "Helvetica Neue", Helvetica, Arial), one family, chosen by Nikita. Base 14px. Steps: 12 (meta), 13 (secondary, labels), 14 (body), 15 (bubble text, goal), 17 (headers), 26 (page title). Weights 500/600/700. Timers and counts use tabular numerals (`.tabular`).
 
 ## Shape and depth
 
