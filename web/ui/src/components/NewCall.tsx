@@ -116,20 +116,21 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
             </Alert>
           )}
 
-          <FormField label="Цель звонка" error={errors.goal} className={ROW}>
+          <FormField label="Цель звонка" className={ROW}>
             <Textarea
+              invalid={!!errors.goal}
               name="goal" rows={4} value={form.goal ?? ""} onChange={set("goal")}
               placeholder="Например: узнать, когда починят протечку в ванной в квартире 1205, и записать мастера на ближайшие дни"
             />
           </FormField>
 
-          <FormField label="Куда звоним" error={errors.company} className={ROW}>
-            <Input name="company" className="max-w-overlay-300" value={form.company ?? ""} onChange={set("company")} placeholder="Например, Vinhomes Grand Park" />
+          <FormField label="Куда звоним" className={ROW}>
+            <Input invalid={!!errors.company} name="company" className="max-w-overlay-300" value={form.company ?? ""} onChange={set("company")} placeholder="Например, Vinhomes Grand Park" />
           </FormField>
 
           {phone && (
-            <FormField label="Телефон" error={errors.phone_number} className={ROW}>
-              <Input name="phone_number" type="tel" value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 90 123 4567" inputMode="tel" autoComplete="tel" className="max-w-overlay-100 tabular-nums" />
+            <FormField label="Телефон" className={ROW}>
+              <Input invalid={!!errors.phone_number} name="phone_number" type="tel" value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 90 123 4567" inputMode="tel" autoComplete="tel" className="max-w-overlay-100 tabular-nums" />
             </FormField>
           )}
 
