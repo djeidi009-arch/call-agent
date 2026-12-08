@@ -155,7 +155,7 @@ type Item = { kind: "line"; ts: number; v: Line } | { kind: "hint"; ts: number; 
 
 function AgentMark({ size = "m" }: { size?: "s" | "m" }) {
   return (
-    <span aria-hidden="true" className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-primary text-on-primary", size === "s" ? "size-350" : "size-450")}>
+    <span aria-hidden="true" className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-text text-island", size === "s" ? "size-350" : "size-450")}>
       <Bot className="size-200" />
     </span>
   );

@@ -1,0 +1,29 @@
+/* Решала brand layer over the Iminovart tokens: Nikita's Dodger Blue scale (50..950) instead of the
+   stock green accent and ink primary. Rules kept: one blue accent, no green, red/amber only for
+   problems, neutral icons and logo. Light theme only (index.html pins data-theme="light"). */
+:root,
+[data-theme="light"] {
+  --iv-color-canvas: #F1F4F8;
+  --iv-color-sunken: #E5EAF0;
+  --iv-color-hover: #F6F8FB;
+  --iv-color-divider: #E5EAF0;
+  --iv-color-text: #111827;
+  --iv-color-text-muted: #5B6472;
+  --iv-color-text-subtle: #768091;
+
+  --iv-color-primary: #138DFC;
+  --iv-color-primary-hover: #0D74E8;
+  --iv-color-on-primary: #FFFFFF;
+  --iv-color-accent: #138DFC;
+  --iv-color-accent-hover: #0D74E8;
+  --iv-color-on-accent: #FFFFFF;
+  --iv-color-accent-text: #0D74E8;
+  --iv-color-accent-subtle: #D8F1FF;
+
+  /* "everything is fine" reads in the brand blue, not green */
+  --iv-color-success: #125DBB;
+  --iv-color-success-subtle: #D8F1FF;
+  --iv-color-info: #125DBB;
+  --iv-color-info-subtle: #EEF9FF;
+  --iv-color-chart-1: #138DFC;
+}

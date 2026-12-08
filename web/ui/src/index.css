@@ -2,6 +2,7 @@
 @import "medeo-font/sans.css";
 @import "medeo-font/mono.css";
 @import "./styles/iminovart/theme.css";
+@import "./styles/iminovart/brand.css";
 
 /* Table-style form (Bureau Gorbunov): on wide screens the label sits in a left column as wide as
    the longest label of that form (--label-w, set on the form), fields and messages in the right one. */
