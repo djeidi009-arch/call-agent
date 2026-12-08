@@ -28,6 +28,12 @@ export function Logo() {
 /** Same-page navigation: keep the link for middle-click, switch state on a plain click. */
 const go = (fn: () => void) => (e: MouseEvent) => { e.preventDefault(); fn(); };
 
+/**
+ * Current section without SidebarItem's trailing dot: the dot sat after the counter and pushed it
+ * out of the counters' column. The sliding background still follows aria-current.
+ */
+const current = (on: boolean) => (on ? { "aria-current": "page" as const, className: "text-text" } : {});
+
 export function AppSidebar({
   meta, filter, counts, onFilter, onNew, onSettings, settingsActive,
 }: {
@@ -50,12 +56,12 @@ export function AppSidebar({
               key={f.id}
               href={`/?filter=${f.id}`}
               icon={f.icon}
-              active={!settingsActive && filter === f.id}
+              {...current(!settingsActive && filter === f.id)}
               onClick={go(() => onFilter(f.id))}
               badge={
                 f.id === "live"
-                  ? <Counter value={counts.live} label="идут сейчас" />
-                  : counts[f.id] > 0 ? <span className="text-label-s tabular-nums text-text-subtle">{counts[f.id]}</span> : null
+                  ? <Counter value={counts.live} label="идут сейчас" className="-mr-050" />
+                  : counts[f.id] > 0 ? <span className="-mr-050 inline-flex h-250 min-w-250 items-center justify-center text-label-s tabular-nums text-text-subtle">{counts[f.id]}</span> : null
               }
             >
               {f.label}
@@ -63,7 +69,7 @@ export function AppSidebar({
           ))}
         </SidebarGroup>
         <SidebarGroup title="Настройки">
-          <SidebarItem href="/?settings" icon={<SlidersHorizontal />} active={settingsActive} onClick={go(onSettings)}>
+          <SidebarItem href="/?settings" icon={<SlidersHorizontal />} {...current(settingsActive)} onClick={go(onSettings)}>
             Голоса и персонаж
           </SidebarItem>
         </SidebarGroup>

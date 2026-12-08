@@ -6,7 +6,6 @@ import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { BackButton } from "./BackButton";
 import { renderMarkdown } from "./markdown";
-import { PageHeader } from "./patterns/page-header";
 import { StatusBadge } from "./StatusBadge";
 import { Alert } from "./ui/alert";
 import { Avatar } from "./ui/avatar";
@@ -59,11 +58,16 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
 
   return (
     <>
-      <PageHeader
-        title={call.title}
-        description={<span className="flex flex-wrap items-center gap-100"><StatusBadge status={call.status} /><span className="tabular-nums">{meta2}</span></span>}
-        actions={
-          <>
+      <div className="flex min-h-0 flex-1 gap-150">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-150">
+          <Card className="min-h-0 flex-1 gap-0 p-0 bp-200:p-0">
+            <header className="flex shrink-0 flex-col gap-100 border-b border-divider px-200 py-150 bp-200:px-300">
+              <h1 className="truncate text-title-l text-text">{call.title}</h1>
+              <div className="flex flex-wrap items-center justify-between gap-100">
+                <p className="flex min-w-0 items-center gap-100 text-body-s text-text-muted">
+                  <StatusBadge status={call.status} /><span className="truncate tabular-nums">{meta2}</span>
+                </p>
+                <div className="flex shrink-0 items-center gap-100">
             <BackButton onClick={onBack} />
             {active && <ListenButton callId={call.id} />}
             {active && <Button variant="secondary" iconStart={<PhoneOff />} onClick={() => post(`/api/calls/${call.id}/stop`)}>Завершить</Button>}
@@ -73,13 +77,11 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
               label={infoOpen ? "Скрыть детали" : "Детали звонка"} icon={<PanelRight />}
               aria-pressed={infoOpen} onClick={() => setInfoOpen((v) => !v)} className="hidden bp-400:inline-flex"
             />
-          </>
-        }
-      />
-
-      <div className="flex min-h-0 flex-1 gap-150">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-150">
-          <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} infoOpen={infoOpen} />
+          </div>
+              </div>
+            </header>
+            <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} infoOpen={infoOpen} />
+          </Card>
           {active && <Composer call={call} meta={meta} />}
         </div>
         {infoOpen && <InfoPanel call={call} />}
@@ -182,12 +184,12 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
   const started = new Date(call.created_at * 1000).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <Card
+    <section
       ref={box}
       aria-label="Разговор"
       aria-live="polite"
       onScroll={(e) => { const t = e.currentTarget; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; }}
-      className="min-h-0 flex-1 overflow-y-auto"
+      className="flex min-h-0 flex-1 flex-col gap-200 overflow-y-auto p-200 bp-200:p-300"
     >
       <div className={cn("flex flex-col gap-150", infoOpen && "bp-400:hidden")}>
         <CardInset className="gap-050">
@@ -222,7 +224,7 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
       {call.error && <Alert tone="error" title="Звонок прервался">{call.error}</Alert>}
 
       {!active && <Summary call={call} meta={meta} />}
-    </Card>
+    </section>
   );
 }
 
