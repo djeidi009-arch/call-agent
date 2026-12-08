@@ -39,13 +39,13 @@ export function Sidebar({
   newActive: boolean;
 }) {
   return (
-    <aside className="hidden w-[220px] shrink-0 flex-col gap-6 px-2 py-3 lg:flex">
+    <aside className="hidden w-[236px] shrink-0 flex-col gap-6 px-2 py-3 lg:flex">
       <div className="px-2"><Logo /></div>
       <Button onClick={onNew} size="lg" variant="outline" aria-current={newActive ? "page" : undefined} className="w-full border-line">
         <Plus className="size-[18px]" strokeWidth={2.25} />
         Новый звонок
       </Button>
-      <nav aria-label="Звонки" className="grid gap-0.5">
+      <nav aria-label="Звонки" className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
         {FILTERS.map(({ id, label, icon: Icon }) => {
           const active = filter === id && !settingsActive;
           return (
@@ -59,18 +59,15 @@ export function Sidebar({
               )}
             >
               <Icon className={cn("size-[18px]", active ? "text-ink" : "")} strokeWidth={1.75} />
-              <span className="flex-1">{label}</span>
+              <span className="flex-1 truncate">{label}</span>
               {counts[id] > 0 && (
-                <span className={cn("tabular text-[12px]", id === "live" ? "rounded-full bg-ok px-1.5 py-0.5 text-white" : "text-faint")}>
+                <span className={cn("tabular inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[12px]", id === "live" ? "bg-brand font-semibold text-white" : "text-faint")}>
                   {counts[id]}
                 </span>
               )}
             </button>
           );
         })}
-      </nav>
-
-      <nav aria-label="Настройки" className="grid gap-0.5">
         <button
           onClick={onSettings}
           aria-current={settingsActive ? "page" : undefined}
@@ -80,7 +77,7 @@ export function Sidebar({
           )}
         >
           <SlidersHorizontal className="size-[18px]" strokeWidth={1.75} />
-          <span className="flex-1">Голоса и персонаж</span>
+          <span className="flex-1 truncate">Голоса и персонаж</span>
         </button>
       </nav>
 

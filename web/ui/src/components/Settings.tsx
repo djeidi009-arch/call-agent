@@ -26,7 +26,7 @@ export function Settings({ meta, onBack }: { meta: Meta | null; onBack?: () => v
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-panel">
-      <div className="@container grid w-full max-w-[920px] gap-8 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
+      <div style={{ "--label-w": "112px" } as React.CSSProperties} className="@container grid w-full max-w-[920px] gap-8 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
         <div className="grid gap-2">
           {onBack && (
             <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2 justify-self-start md:hidden">

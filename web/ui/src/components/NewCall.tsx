@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Bot, Loader2, Lock, PhoneOutgoing } from "lucide-react";
+import { ArrowLeft, Bot, Loader2, PhoneOutgoing } from "lucide-react";
 import { post, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -14,7 +14,6 @@ export type Draft = Partial<CallParams> & { mode?: Mode; language?: "vi" | "en" 
 
 const STORE = "reshala:new-call-draft";
 const DEFAULTS: Draft = { language: "vi" };
-const LANG_NAME = { vi: "по-вьетнамски", en: "по-английски" } as const;
 
 
 type Errors = Partial<Record<"goal" | "company" | "phone_number", string>>;
@@ -98,15 +97,10 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
     name: k, "aria-invalid": errors[k] ? true : undefined, "aria-describedby": errors[k] ? `err-${k}` : undefined,
   });
 
-  const next = phone
-    ? form.company?.trim() && form.phone_number?.trim()
-      ? <>Позвоним в <b className="font-semibold text-ink">{form.company.trim()}</b> на номер <b className="font-semibold text-ink tabular">{form.phone_number.trim()}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {settings.caller_name.trim() || "без имени"}.</>
-      : <>Агент заговорит {LANG_NAME[form.language ?? "vi"]} от имени {settings.caller_name.trim() || "без имени"}.</>
-    : <>Второй агент сыграет компанию, разговор пойдёт {LANG_NAME[form.language ?? "vi"]}.</>;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-panel">
-      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate className="@container grid w-full max-w-[920px] gap-8 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
+      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate style={{ "--label-w": phone ? "88px" : "110px" } as React.CSSProperties} className="@container grid w-full max-w-[920px] gap-8 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
         <div className="grid gap-2">
           {onBack && (
             <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2 justify-self-start md:hidden">
@@ -149,7 +143,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
           <AnimatePresence initial={false}>
             {phone && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="-my-3 overflow-hidden py-3">
-                <Row label="Номер телефона" htmlFor="f-phone" error={errors.phone_number} errorId="err-phone_number">
+                <Row label="Телефон" htmlFor="f-phone" error={errors.phone_number} errorId="err-phone_number">
                   <Input id="f-phone" {...invalid("phone_number")} value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 90 123 4567" inputMode="tel" autoComplete="tel" className="max-w-[188px] tabular" />
                 </Row>
               </motion.div>
@@ -175,7 +169,6 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
 
           <Row
             label="Для агента" htmlFor="f-context"
-            note={<><Lock className="mt-[3px] size-3.5 shrink-0 text-faint" strokeWidth={2} /> Агент назовёт это, только если компания спросит. Можно оставить пустым.</>}
           >
             <Textarea id="f-context" rows={2} value={form.context ?? ""} onChange={set("context")} placeholder="Что можно сообщить, если спросят: квартира 1205, корпус S2.03, удобно после 14:00" />
           </Row>
@@ -195,7 +188,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
               </Button>
               {err
                 ? <p role="alert" className="text-[14px] text-danger">{err}</p>
-                : <p className={cn("max-w-[56ch] text-[13px] leading-snug text-muted", !phone && "hidden sm:block")}>{next}</p>}
+                : null}
             </div>
         </div>
       </form>
