@@ -65,7 +65,7 @@ python -m pytest -q tests
 Агент звонит через LiveKit SIP: сервис `sip` в docker-compose превращает звонок в участника комнаты, а сам вызов идёт через исходящий SIP-транк провайдера. Провайдер меняется только значениями в `.env`, код трогать не нужно: Twilio Elastic SIP Trunking, Stringee, Viettel или любой SIP-транк.
 
 Настройка для Twilio (новая консоль Twilio не умеет создавать транк, поэтому через API):
-1. Пополнить аккаунт (Upgrade): на пробном SIP-транки недоступны.
+1. Пополнить аккаунт (Upgrade): на пробном SIP-транки недоступны. Затем пройти проверку личности: Trust Hub → Customer Profiles (Individual). Без одобренного профиля Twilio не даёт создать транк (ошибка 20003).
 2. Phone Numbers → Verified Caller IDs: добавить номер, от имени которого звоним (свой телефон).
 3. В `.env` вписать `TWILIO_ACCOUNT_SID` и `TWILIO_AUTH_TOKEN` (Account Info на главной странице консоли).
 4. `docker compose run --rm web python -m app.twilio_setup +84XXXXXXXXX`. Скрипт разрешит звонки во Вьетнам, создаст транк `call-agent` с логином и паролем и сохранит настройки в `data/sip.json`. Пароль генерируется на Mac и никуда не уходит. Повторный запуск безопасен.

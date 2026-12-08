@@ -78,11 +78,20 @@ def main(argv: list[str]) -> None:
     tw = Twilio(sid, token)
 
     # 1. geo permissions: Vietnam
-    tw.call(
-        "POST", "https://voice.twilio.com/v1/DialingPermissions/BulkCountryUpdates",
-        {"UpdateRequest": json.dumps([{"iso_code": "VN", "low_risk_numbers_enabled": "true"}])},
-    )
-    print("1/5 Звонки во Вьетнам разрешены")
+    try:
+        tw.call(
+            "POST", "https://voice.twilio.com/v1/DialingPermissions/BulkCountryUpdates",
+            {"UpdateRequest": json.dumps([{
+                "iso_code": "VN",
+                "low_risk_numbers_enabled": "true",
+                "high_risk_special_numbers_enabled": "false",
+                "high_risk_tollfraud_numbers_enabled": "false",
+            }])},
+        )
+        print("1/5 Звонки во Вьетнам разрешены")
+    except SystemExit as e:
+        print(f"1/5 ВНИМАНИЕ: не удалось включить Вьетнам через API ({e}). "
+              "Включите вручную: Voice → Settings → Geo permissions → Vietnam.")
 
     # 2. trunk
     trunks = tw.call("GET", "https://trunking.twilio.com/v1/Trunks?PageSize=100")["trunks"]
