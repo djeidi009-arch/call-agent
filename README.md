@@ -64,18 +64,14 @@ python -m pytest -q tests
 
 Агент звонит через LiveKit SIP: сервис `sip` в docker-compose превращает звонок в участника комнаты, а сам вызов идёт через исходящий SIP-транк провайдера. Провайдер меняется только значениями в `.env`, код трогать не нужно: Twilio Elastic SIP Trunking, Stringee, Viettel или любой SIP-транк.
 
-Настройка для Twilio:
-1. Elastic SIP Trunking → Trunks → создать транк. В Termination задать SIP URI (например `call-agent-nikita.pstn.twilio.com`) и Credential List с логином и паролем.
-2. Voice → Settings → Geo permissions: включить страны, куда звоните (Vietnam), для Elastic SIP Trunking.
-3. Номер звонящего: купленный в Twilio номер или свой телефон в Verified Caller IDs.
-4. В `.env`:
-   ```
-   SIP_TRUNK_ADDRESS=call-agent-nikita.pstn.twilio.com
-   SIP_TRUNK_USERNAME=...
-   SIP_TRUNK_PASSWORD=...
-   SIP_CALLER_NUMBER=+84...
-   ```
-5. `docker compose up --build -d`. При первом звонке backend сам создаст транк в LiveKit (или обновит его, если значения в `.env` поменялись). В форме станет доступен режим «Реальный звонок».
+Настройка для Twilio (новая консоль Twilio не умеет создавать транк, поэтому через API):
+1. Пополнить аккаунт (Upgrade): на пробном SIP-транки недоступны.
+2. Phone Numbers → Verified Caller IDs: добавить номер, от имени которого звоним (свой телефон).
+3. В `.env` вписать `TWILIO_ACCOUNT_SID` и `TWILIO_AUTH_TOKEN` (Account Info на главной странице консоли).
+4. `docker compose run --rm web python -m app.twilio_setup +84XXXXXXXXX`. Скрипт разрешит звонки во Вьетнам, создаст транк `call-agent` с логином и паролем и сохранит настройки в `data/sip.json`. Пароль генерируется на Mac и никуда не уходит. Повторный запуск безопасен.
+5. `docker compose up --build -d`. При первом звонке backend сам создаст транк в LiveKit. В форме станет доступен режим «Реальный звонок».
+
+Другой провайдер: вместо шагов 1–4 вписать в `.env` `SIP_TRUNK_ADDRESS`, `SIP_TRUNK_USERNAME`, `SIP_TRUNK_PASSWORD`, `SIP_CALLER_NUMBER`.
 
 Пробный аккаунт Twilio звонит только на проверенные номера и проигрывает в начале звонка сообщение о пробном аккаунте. Для звонков в компании нужно пополнить счёт (Upgrade).
 

@@ -197,3 +197,20 @@ def test_phone_call_uses_trunk_from_env(env, monkeypatch):
     assert call_id == call["id"] and len(agents) == 1
     assert agents[0]["sip_trunk_id"] == "ST_test"
     assert agents[0]["phone_number"] == "+84901234567"
+
+
+def test_telephony_reads_saved_settings(tmp_path, monkeypatch):
+    import json as _json
+
+    from app import telephony
+
+    for k in ("SIP_OUTBOUND_TRUNK_ID", "SIP_TRUNK_ADDRESS", "SIP_CALLER_NUMBER", "SIP_TRUNK_PASSWORD"):
+        monkeypatch.delenv(k, raising=False)
+    path = tmp_path / "sip.json"
+    path.write_text(_json.dumps({"address": "a.pstn.singapore.twilio.com", "number": "+8490",
+                                 "username": "u", "password": "p"}))
+    monkeypatch.setattr(telephony, "SETTINGS_PATH", path)
+    s = telephony.settings()
+    assert telephony.configured(s) and s["address"].startswith("a.pstn") and s["transport"] == "udp"
+    monkeypatch.setenv("SIP_CALLER_NUMBER", "+8411")
+    assert telephony.settings()["number"] == "+8411"

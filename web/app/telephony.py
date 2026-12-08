@@ -1,30 +1,44 @@
 """Outbound SIP trunk, configured from .env instead of the `lk` CLI.
 
 Any SIP provider works (Twilio Elastic SIP Trunking, Stringee, Viettel, ...):
-only the four SIP_TRUNK_* values change. If SIP_OUTBOUND_TRUNK_ID is set, that
+only the SIP_TRUNK_* values change. For Twilio they can also come from
+data/sip.json, written by `python -m app.twilio_setup`. If SIP_OUTBOUND_TRUNK_ID is set, that
 trunk is used as is and nothing is created.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import os
+from pathlib import Path
 
 from livekit import api
 
 log = logging.getLogger("web.telephony")
 
 TRUNK_NAME = "call-agent"
+# written by `python -m app.twilio_setup`; values in .env win over it
+SETTINGS_PATH = Path(os.getenv("SIP_SETTINGS_PATH", "/data/sip.json"))
 
 
 def settings() -> dict:
+    saved: dict = {}
+    try:
+        saved = json.loads(SETTINGS_PATH.read_text())
+    except (OSError, ValueError):
+        pass
+
+    def pick(env: str, key: str, default: str = "") -> str:
+        return (os.getenv(env, "").strip() or str(saved.get(key, "")).strip() or default)
+
     return {
         "trunk_id": os.getenv("SIP_OUTBOUND_TRUNK_ID", "").strip(),
-        "address": os.getenv("SIP_TRUNK_ADDRESS", "").strip(),
-        "number": os.getenv("SIP_CALLER_NUMBER", "").strip(),
-        "username": os.getenv("SIP_TRUNK_USERNAME", "").strip(),
-        "password": os.getenv("SIP_TRUNK_PASSWORD", "").strip(),
-        "transport": os.getenv("SIP_TRUNK_TRANSPORT", "udp").strip().lower(),
+        "address": pick("SIP_TRUNK_ADDRESS", "address"),
+        "number": pick("SIP_CALLER_NUMBER", "number"),
+        "username": pick("SIP_TRUNK_USERNAME", "username"),
+        "password": pick("SIP_TRUNK_PASSWORD", "password"),
+        "transport": pick("SIP_TRUNK_TRANSPORT", "transport", "udp").lower(),
     }
 
 
