@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { post, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
-import { Field, Input, NativeSelect, Textarea } from "./ui/input";
+import { Input, NativeSelect, Textarea } from "./ui/input";
 
 export type Draft = Partial<CallParams> & { mode?: Mode; language?: "vi" | "en" };
 
@@ -104,9 +104,14 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
     name: k, "aria-invalid": errors[k] ? true : undefined, "aria-describedby": errors[k] ? `err-${k}` : undefined,
   });
 
+  const voiceOptions = meta?.voices.map((v) => <option key={v} value={v}>{voiceLabel(v)}</option>);
+  const next = phone
+    ? <>Позвоним в <b className="font-semibold text-ink">{form.company?.trim() || "…"}</b> на номер <b className="font-semibold text-ink tabular">{form.phone_number?.trim() || "…"}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.</>
+    : <>Второй агент сыграет компанию, разговор пойдёт {LANG_NAME[form.language ?? "vi"]}. Вы увидите его по-русски и сможете подсказывать.</>;
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-panel">
-      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate className="grid w-full max-w-[920px] gap-7 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
+      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate className="@container grid w-full max-w-[920px] gap-8 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
         <div className="grid gap-2">
           {onBack && (
             <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2 justify-self-start md:hidden">
@@ -125,60 +130,56 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           </div>
         )}
 
-        <fieldset className="grid gap-2.5">
-          <legend className="mb-2.5 text-[13px] font-semibold">Как звоним</legend>
-          <div className="grid gap-2.5 sm:grid-cols-2">
-            <ModeCard
-              checked={!phone} onSelect={() => setMode("dialog")} icon={Bot}
-              title="Тестовый диалог" text="Второй агент играет компанию. Без телефонии и без затрат."
-            />
-            <ModeCard
-              checked={phone} onSelect={() => setMode("phone")} icon={PhoneOutgoing} disabled={!meta?.telephony}
-              title="Реальный звонок" text={meta?.telephony ? "Через SIP-транк на настоящий номер." : "Пока недоступно: нужно подключить телефонию."}
-            />
-          </div>
-        </fieldset>
-
-        <section className="grid gap-5">
-          <Field label="Цель звонка" error={errors.goal} errorId="err-goal">
-            <Textarea
-              {...invalid("goal")} rows={4} value={form.goal ?? ""} onChange={set("goal")}
-              className="text-[15px]"
-              placeholder="Например: узнать, когда починят протечку в ванной в квартире 1205, и записать мастера на ближайшие дни"
-            />
-          </Field>
-
-          <div className="grid gap-5 sm:grid-cols-[1fr_auto]">
-            <Field label="Куда звоним" error={errors.company} errorId="err-company">
-              <Input {...invalid("company")} value={form.company ?? ""} onChange={set("company")} placeholder="Название компании, например Vinhomes" />
-            </Field>
-            <div className="grid content-start gap-1.5">
-              <span id="lang-label" className="text-[13px] font-semibold text-ink">Язык</span>
-              <Segmented
-                labelledBy="lang-label" value={form.language ?? "vi"}
-                onChange={(v) => setForm((f) => ({ ...f, language: v as Draft["language"] }))}
-                options={[{ value: "vi", label: "Вьетнамский" }, { value: "en", label: "Английский" }]}
+        <div className="grid gap-6">
+          <Row label="Как звоним" labelId="mode-label" top="@2xl:pt-[14px]">
+            <div role="radiogroup" aria-labelledby="mode-label" className="grid gap-2.5 sm:grid-cols-2">
+              <ModeCard
+                checked={!phone} onSelect={() => setMode("dialog")} icon={Bot}
+                title="Тестовый диалог" text="Второй агент играет компанию. Без телефонии и без затрат."
+              />
+              <ModeCard
+                checked={phone} onSelect={() => setMode("phone")} icon={PhoneOutgoing} disabled={!meta?.telephony}
+                title="Реальный звонок" text={meta?.telephony ? "Через SIP-транк на настоящий номер." : "Пока недоступно: нужно подключить телефонию."}
               />
             </div>
-          </div>
+          </Row>
+
+          <Row label="Цель звонка" htmlFor="f-goal" error={errors.goal} errorId="err-goal">
+            <Textarea
+              id="f-goal" {...invalid("goal")} rows={4} value={form.goal ?? ""} onChange={set("goal")}
+              placeholder="Например: узнать, когда починят протечку в ванной в квартире 1205, и записать мастера на ближайшие дни"
+            />
+          </Row>
+
+          <Row label="Куда звоним" htmlFor="f-company" error={errors.company} errorId="err-company">
+            <Input id="f-company" {...invalid("company")} value={form.company ?? ""} onChange={set("company")} placeholder="Например, Vinhomes Grand Park" className="max-w-[420px]" />
+          </Row>
 
           <AnimatePresence initial={false}>
             {phone && (
-              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-                <Field label="Номер телефона" error={errors.phone_number} errorId="err-phone_number">
-                  <Input {...invalid("phone_number")} value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 …" inputMode="tel" autoComplete="tel" className="tabular" />
-                </Field>
+              <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="-my-3 overflow-hidden py-3">
+                <Row label="Номер телефона" htmlFor="f-phone" error={errors.phone_number} errorId="err-phone_number">
+                  <Input id="f-phone" {...invalid("phone_number")} value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 90 123 4567" inputMode="tel" autoComplete="tel" className="max-w-[260px] tabular" />
+                </Row>
               </motion.div>
             )}
           </AnimatePresence>
 
-          <Field
-            label="Что агент может сообщить"
-            note={<><Lock className="size-3.5 shrink-0 text-brand" strokeWidth={2} /> Агент назовёт это, только если компания спросит.</>}
+          <Row label="Язык" labelId="lang-label">
+            <Segmented
+              labelledBy="lang-label" value={form.language ?? "vi"}
+              onChange={(v) => setForm((f) => ({ ...f, language: v as Draft["language"] }))}
+              options={[{ value: "vi", label: "Вьетнамский" }, { value: "en", label: "Английский" }]}
+            />
+          </Row>
+
+          <Row
+            label="Что агент может сообщить" htmlFor="f-context"
+            note={<><Lock className="mt-[3px] size-3.5 shrink-0 text-brand" strokeWidth={2} /> Агент назовёт это, только если компания спросит. Можно оставить пустым.</>}
           >
-            <Textarea rows={3} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03. Удобно после 14:00." />
-          </Field>
-        </section>
+            <Textarea id="f-context" rows={3} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03. Удобно после 14:00." />
+          </Row>
+        </div>
 
         <section className="border-y border-line">
           <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} aria-controls="voices-panel" className="flex w-full items-center gap-3 py-4 text-left">
@@ -191,22 +192,22 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           <AnimatePresence initial={false}>
             {more && (
               <motion.div id="voices-panel" role="region" aria-label="Голоса и персонаж" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-                <div className="grid gap-5 pb-5 pt-1">
-                  <div className="grid gap-4 sm:grid-cols-3">
-                    <Field label="Моё имя"><Input value={form.caller_name ?? ""} onChange={set("caller_name")} /></Field>
-                    <Field label="Мой голос">
-                      <NativeSelect value={form.caller_voice} onChange={set("caller_voice")}>{meta?.voices.map((v) => <option key={v} value={v}>{voiceLabel(v)}</option>)}</NativeSelect>
-                    </Field>
-                    {!phone && (
-                      <Field label="Голос компании">
-                        <NativeSelect value={form.callee_voice} onChange={set("callee_voice")}>{meta?.voices.map((v) => <option key={v} value={v}>{voiceLabel(v)}</option>)}</NativeSelect>
-                      </Field>
-                    )}
-                  </div>
+                <div className="grid gap-6 pb-6 pt-2">
+                  <Row label="Моё имя" htmlFor="f-name">
+                    <Input id="f-name" value={form.caller_name ?? ""} onChange={set("caller_name")} className="max-w-[260px]" />
+                  </Row>
+                  <Row label="Мой голос" htmlFor="f-voice">
+                    <div className="w-full max-w-[260px]"><NativeSelect id="f-voice" value={form.caller_voice} onChange={set("caller_voice")}>{voiceOptions}</NativeSelect></div>
+                  </Row>
                   {!phone && (
-                    <Field label="Как ведёт себя «компания» в тесте">
-                      <Textarea rows={3} value={form.callee_persona ?? ""} onChange={set("callee_persona")} placeholder="Например: диспетчер занята, мастер свободен только через неделю, просит номер заявки" />
-                    </Field>
+                    <>
+                      <Row label="Голос компании" htmlFor="f-callee-voice">
+                        <div className="w-full max-w-[260px]"><NativeSelect id="f-callee-voice" value={form.callee_voice} onChange={set("callee_voice")}>{voiceOptions}</NativeSelect></div>
+                      </Row>
+                      <Row label="Поведение компании" htmlFor="f-persona" note="Только для теста: как ведёт себя второй агент.">
+                        <Textarea id="f-persona" rows={3} value={form.callee_persona ?? ""} onChange={set("callee_persona")} placeholder="Например: диспетчер занята, мастер свободен только через неделю, просит номер заявки" />
+                      </Row>
+                    </>
                   )}
                 </div>
               </motion.div>
@@ -214,22 +215,44 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           </AnimatePresence>
         </section>
 
-        <div className="sticky bottom-0 -mx-4 grid gap-3 bg-panel/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
-          {phone && (
-            <p className="rounded-2xl border border-brand-line bg-brand-tint px-4 py-3 text-[14px] leading-relaxed text-brand-ink">
-              Позвоним в <b>{form.company?.trim() || "…"}</b> на <b className="tabular">{form.phone_number?.trim() || "…"}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.
-            </p>
-          )}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Button type="submit" size="lg" disabled={busy} aria-busy={busy} className="min-w-[180px]">
-              {busy ? <Loader2 className="size-[18px] animate-spin" /> : phone ? <PhoneOutgoing className="size-[18px]" /> : <Bot className="size-[18px]" />}
-              {busy ? "Запускаю…" : phone ? "Позвонить" : "Запустить диалог"}
-            </Button>
-            <span className="hidden text-[13px] text-faint sm:inline"><kbd className="font-sans">⌘</kbd> + Enter</span>
-            {err && <span role="alert" className="basis-full text-[14px] text-danger">{err}</span>}
-          </div>
+        <div className="sticky bottom-0 -mx-4 bg-panel/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+          <Row label="">
+            <div className="grid gap-2.5">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <Button type="submit" size="lg" disabled={busy} aria-busy={busy} className="min-w-[180px]">
+                  {busy ? <Loader2 className="size-[18px] animate-spin" /> : phone ? <PhoneOutgoing className="size-[18px]" /> : <Bot className="size-[18px]" />}
+                  {busy ? "Запускаю…" : phone ? "Позвонить" : "Запустить диалог"}
+                </Button>
+                <span className="hidden text-[13px] text-faint sm:inline"><kbd className="font-sans">⌘</kbd> + Enter</span>
+              </div>
+              {err
+                ? <p role="alert" className="text-[14px] text-danger">{err}</p>
+                : <p className={cn("max-w-[62ch] text-[13px] leading-relaxed text-muted", !phone && "hidden sm:block")}>{next}</p>}
+            </div>
+          </Row>
         </div>
       </form>
+    </div>
+  );
+}
+
+/** Table-style form row: label on the left on wide containers, above the control on narrow ones.
+ *  The label keeps the baseline of the control's first line and never re-centres. */
+function Row({ label, htmlFor, labelId, top = "@2xl:pt-[12px]", note, error, errorId, children }: {
+  label: string; htmlFor?: string; labelId?: string; top?: string; note?: React.ReactNode;
+  error?: string | null; errorId?: string; children: React.ReactNode;
+}) {
+  const Label = htmlFor ? "label" : "span";
+  return (
+    <div className="grid gap-1.5 @2xl:grid-cols-[184px_minmax(0,1fr)] @2xl:gap-x-6">
+      {label ? (
+        <Label htmlFor={htmlFor} id={labelId} className={cn("text-[14px] font-semibold leading-5 text-ink", top)}>{label}</Label>
+      ) : <span className="hidden @2xl:block" />}
+      <div className="grid min-w-0 content-start gap-1.5">
+        {children}
+        {note && <p className="flex items-start gap-1.5 text-[13px] leading-snug text-muted">{note}</p>}
+        {error && <p id={errorId} role="alert" className="text-[13px] font-medium text-danger">{error}</p>}
+      </div>
     </div>
   );
 }
@@ -261,7 +284,7 @@ function Segmented({ value, onChange, options, labelledBy }: {
   value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; labelledBy: string;
 }) {
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} className="inline-flex h-11 rounded-xl bg-canvas p-1">
+    <div role="radiogroup" aria-labelledby={labelledBy} className="inline-flex h-11 w-fit justify-self-start rounded-xl bg-canvas p-1">
       {options.map((o) => {
         const on = o.value === value;
         return (
