@@ -45,7 +45,7 @@ export function Sidebar({
       </Button>
       <nav aria-label="Звонки" className="grid gap-0.5">
         {FILTERS.map(({ id, label, icon: Icon }) => {
-          const active = filter === id;
+          const active = filter === id && !newActive;
           return (
             <button
               key={id}

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { Bot, ChevronDown, PhoneOutgoing } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Bot, ChevronDown, Loader2, Lock, PhoneOutgoing } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { post, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -8,37 +8,111 @@ import { Field, Input, NativeSelect, Textarea } from "./ui/input";
 
 export type Draft = Partial<CallParams> & { mode?: Mode; language?: "vi" | "en" };
 
-export function NewCall({ meta, draft, onStarted }: { meta: Meta | null; draft: Draft | null; onStarted: (c: Call) => void }) {
+const STORE = "reshala:new-call-draft";
+const DEFAULTS: Draft = { language: "vi", caller_name: "Nikita", caller_voice: "Puck", callee_voice: "Kore" };
+const LANG_NAME = { vi: "по-вьетнамски", en: "по-английски" } as const;
+
+// Gemini voice styles, as Google describes them, so the list is not just star names.
+const VOICE_STYLE: Record<string, string> = {
+  Zephyr: "яркий", Puck: "бодрый", Charon: "деловой", Kore: "уверенный", Fenrir: "живой",
+  Leda: "молодой", Orus: "твёрдый", Aoede: "лёгкий", Callirrhoe: "спокойный", Autonoe: "яркий",
+  Enceladus: "с придыханием", Iapetus: "чёткий", Umbriel: "спокойный", Algieba: "мягкий",
+  Despina: "мягкий", Erinome: "чёткий", Algenib: "с хрипотцой", Rasalgethi: "деловой",
+  Laomedeia: "бодрый", Achernar: "тихий", Alnilam: "твёрдый", Schedar: "ровный", Gacrux: "зрелый",
+  Pulcherrima: "напористый", Achird: "дружелюбный", Zubenelgenubi: "непринуждённый",
+  Vindemiatrix: "бережный", Sadachbia: "энергичный", Sadaltager: "знающий", Sulafat: "тёплый",
+};
+const voiceLabel = (v: string) => (VOICE_STYLE[v] ? `${v} — ${VOICE_STYLE[v]}` : v);
+
+type Errors = Partial<Record<"goal" | "company" | "phone_number", string>>;
+
+function friendly(message: string) {
+  if (/fetch|network/i.test(message)) return "Сервер не отвечает. Проверьте, что приложение запущено, и попробуйте ещё раз.";
+  if (/telephony|sip|trunk/i.test(message)) return "Телефония не отвечает. Попробуйте тестовый диалог или повторите позже.";
+  return `Не получилось начать звонок: ${message}`;
+}
+
+function loadStored(): Draft | null {
+  try { return JSON.parse(localStorage.getItem(STORE) ?? "null"); } catch { return null; }
+}
+
+export function NewCall({ meta, draft, onStarted, onBack }: {
+  meta: Meta | null; draft: Draft | null; onStarted: (c: Call) => void; onBack?: () => void;
+}) {
   const [mode, setMode] = useState<Mode>(draft?.mode ?? "dialog");
   const [more, setMore] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [errors, setErrors] = useState<Errors>({});
   const [form, setForm] = useState<Draft>({});
-  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) =>
+  const formRef = useRef<HTMLFormElement>(null);
+  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     setForm((f) => ({ ...f, [k]: e.target.value }));
+    if (k in errors) setErrors((x) => ({ ...x, [k]: undefined }));
+  };
 
+  // A "call again" draft wins; otherwise pick up what was typed before leaving the form.
   useEffect(() => {
-    setForm({ language: "vi", caller_name: "Nikita", caller_voice: "Puck", callee_voice: "Kore", ...(draft ?? {}) });
-    setMode(draft?.mode === "phone" && meta?.telephony ? "phone" : draft?.mode ?? "dialog");
+    const base = draft ?? loadStored() ?? {};
+    setForm({ ...DEFAULTS, ...base });
+    const m = base.mode ?? "dialog";
+    setMode(m === "phone" && meta?.telephony ? "phone" : "dialog");
+    setErrors({});
   }, [draft, meta?.telephony]);
 
+  useEffect(() => {
+    if (Object.keys(form).length) localStorage.setItem(STORE, JSON.stringify({ ...form, mode }));
+  }, [form, mode]);
+
   const phone = mode === "phone";
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+
+  const validate = (): Errors => {
+    const e: Errors = {};
+    if ((form.goal ?? "").trim().length < 3) e.goal = "Опишите цель хотя бы парой слов.";
+    if (!(form.company ?? "").trim()) e.company = "Укажите компанию: агент назовёт её в начале звонка.";
+    if (phone && (form.phone_number ?? "").replace(/\D/g, "").length < 6) e.phone_number = "Нужен номер в международном формате, например +84 90 123 4567.";
+    return e;
+  };
+
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (busy) return;
+    const found = validate();
+    setErrors(found);
+    const first = (["goal", "company", "phone_number"] as const).find((k) => found[k]);
+    if (first) {
+      formRef.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus();
+      return;
+    }
     setBusy(true); setErr(null);
     try {
-      onStarted(await post<Call>("/api/calls", { ...form, mode }));
+      const call = await post<Call>("/api/calls", { ...form, mode });
+      localStorage.removeItem(STORE);
+      onStarted(call);
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(friendly((e as Error).message));
     } finally {
       setBusy(false);
     }
   };
 
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submit(); }
+  };
+
+  const invalid = (k: keyof Errors) => ({
+    name: k, "aria-invalid": errors[k] ? true : undefined, "aria-describedby": errors[k] ? `err-${k}` : undefined,
+  });
+
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-canvas">
-      <form onSubmit={submit} className="mx-auto grid max-w-[680px] gap-6 px-4 py-8 sm:px-8 sm:py-10">
+      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate className="mx-auto grid max-w-[680px] gap-6 px-4 py-6 sm:px-8 sm:py-10">
         <div className="grid gap-2">
+          {onBack && (
+            <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2 justify-self-start md:hidden">
+              <ArrowLeft className="size-4" /> Звонки
+            </Button>
+          )}
           <h1 className="text-[26px] font-bold tracking-[-0.025em]">Новый звонок</h1>
           <p className="max-w-[60ch] text-[15px] leading-relaxed text-muted">
             Опишите, чего нужно добиться. Агент позвонит от вашего имени и будет вести разговор, а вы увидите его по-русски и сможете подсказывать.
@@ -60,15 +134,23 @@ export function NewCall({ meta, draft, onStarted }: { meta: Meta | null; draft: 
             />
             <ModeCard
               checked={phone} onSelect={() => setMode("phone")} icon={PhoneOutgoing} disabled={!meta?.telephony}
-              title="Реальный звонок" text={meta?.telephony ? "Через SIP-транк на настоящий номер." : "Телефония не настроена в .env."}
+              title="Реальный звонок" text={meta?.telephony ? "Через SIP-транк на настоящий номер." : "Пока недоступно: нужно подключить телефонию."}
             />
           </div>
         </fieldset>
 
         <section className="grid gap-4 rounded-[22px] bg-panel p-5 shadow-[var(--shadow-panel)] sm:p-6">
+          <Field label="Цель звонка" error={errors.goal} errorId="err-goal">
+            <Textarea
+              {...invalid("goal")} rows={4} value={form.goal ?? ""} onChange={set("goal")}
+              className="text-[15px]"
+              placeholder="Например: узнать, когда починят протечку в ванной в квартире 1205, и записать мастера на ближайшие дни"
+            />
+          </Field>
+
           <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
-            <Field label="Куда звоним">
-              <Input value={form.company ?? ""} onChange={set("company")} placeholder="Например, управляющая компания Vinhomes" />
+            <Field label="Куда звоним" error={errors.company} errorId="err-company">
+              <Input {...invalid("company")} value={form.company ?? ""} onChange={set("company")} placeholder="Название компании, например Vinhomes" />
             </Field>
             <Field label="Язык разговора">
               <NativeSelect value={form.language} onChange={set("language")}>
@@ -81,26 +163,23 @@ export function NewCall({ meta, draft, onStarted }: { meta: Meta | null; draft: 
           <AnimatePresence initial={false}>
             {phone && (
               <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-                <Field label="Номер телефона">
-                  <Input value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 …" inputMode="tel" required={phone} className="tabular" />
+                <Field label="Номер телефона" error={errors.phone_number} errorId="err-phone_number">
+                  <Input {...invalid("phone_number")} value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 …" inputMode="tel" autoComplete="tel" className="tabular" />
                 </Field>
               </motion.div>
             )}
           </AnimatePresence>
 
-          <Field label="Цель звонка">
-            <Textarea
-              required minLength={3} rows={3} value={form.goal ?? ""} onChange={set("goal")}
-              placeholder="Например: узнать, когда починят протечку в ванной в квартире 1205, и записать мастера на ближайшие дни"
-            />
-          </Field>
-          <Field label="Что агент может сообщить" hint="называет только если спросят">
+          <Field
+            label="Что агент может сообщить"
+            note={<><Lock className="size-3.5 shrink-0 text-brand" strokeWidth={2} /> Агент назовёт это, только если компания спросит.</>}
+          >
             <Textarea rows={3} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03. Удобно после 14:00." />
           </Field>
         </section>
 
         <section className="rounded-[22px] bg-panel shadow-[var(--shadow-panel)]">
-          <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} className="flex w-full items-center gap-3 px-5 py-4 text-left sm:px-6">
+          <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} aria-controls="voices-panel" className="flex w-full items-center gap-3 px-5 py-4 text-left sm:px-6">
             <span className="flex-1">
               <span className="block text-[14px] font-semibold">Голоса и персонаж</span>
               <span className="block text-[13px] text-muted">{form.caller_name || "Без имени"}, голос {form.caller_voice}{!phone && `; компания: ${form.callee_voice}`}</span>
@@ -109,16 +188,16 @@ export function NewCall({ meta, draft, onStarted }: { meta: Meta | null; draft: 
           </button>
           <AnimatePresence initial={false}>
             {more && (
-              <motion.div initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
+              <motion.div id="voices-panel" role="region" aria-label="Голоса и персонаж" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
                 <div className="grid gap-4 border-t border-line px-5 pb-5 pt-4 sm:px-6">
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Field label="Моё имя"><Input value={form.caller_name ?? ""} onChange={set("caller_name")} /></Field>
                     <Field label="Мой голос">
-                      <NativeSelect value={form.caller_voice} onChange={set("caller_voice")}>{meta?.voices.map((v) => <option key={v}>{v}</option>)}</NativeSelect>
+                      <NativeSelect value={form.caller_voice} onChange={set("caller_voice")}>{meta?.voices.map((v) => <option key={v} value={v}>{voiceLabel(v)}</option>)}</NativeSelect>
                     </Field>
                     {!phone && (
                       <Field label="Голос компании">
-                        <NativeSelect value={form.callee_voice} onChange={set("callee_voice")}>{meta?.voices.map((v) => <option key={v}>{v}</option>)}</NativeSelect>
+                        <NativeSelect value={form.callee_voice} onChange={set("callee_voice")}>{meta?.voices.map((v) => <option key={v} value={v}>{voiceLabel(v)}</option>)}</NativeSelect>
                       </Field>
                     )}
                   </div>
@@ -133,12 +212,20 @@ export function NewCall({ meta, draft, onStarted }: { meta: Meta | null; draft: 
           </AnimatePresence>
         </section>
 
-        <div className="flex flex-wrap items-center gap-4">
-          <Button type="submit" size="lg" disabled={busy} className="min-w-[180px]">
-            {phone ? <PhoneOutgoing className="size-[18px]" /> : <Bot className="size-[18px]" />}
-            {busy ? "Запускаю…" : phone ? "Позвонить" : "Запустить диалог"}
-          </Button>
-          {err && <span role="alert" className="text-[14px] text-danger">{err}</span>}
+        <div className="sticky bottom-0 -mx-4 grid gap-3 bg-canvas/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+          {phone && (
+            <p className="rounded-2xl border border-brand-line bg-brand-tint px-4 py-3 text-[14px] leading-relaxed text-brand-ink">
+              Позвоним в <b>{form.company?.trim() || "…"}</b> на <b className="tabular">{form.phone_number?.trim() || "…"}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.
+            </p>
+          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Button type="submit" size="lg" disabled={busy} aria-busy={busy} className="min-w-[180px]">
+              {busy ? <Loader2 className="size-[18px] animate-spin" /> : phone ? <PhoneOutgoing className="size-[18px]" /> : <Bot className="size-[18px]" />}
+              {busy ? "Запускаю…" : phone ? "Позвонить" : "Запустить диалог"}
+            </Button>
+            <span className="hidden text-[13px] text-faint sm:inline"><kbd className="font-sans">⌘</kbd> + Enter</span>
+            {err && <span role="alert" className="basis-full text-[14px] text-danger">{err}</span>}
+          </div>
         </div>
       </form>
     </div>

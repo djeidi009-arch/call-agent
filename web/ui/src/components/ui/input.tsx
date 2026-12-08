@@ -2,7 +2,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 
 export const fieldClass =
-  "w-full rounded-xl border border-line-strong bg-panel px-3.5 text-[14px] text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-200 hover:border-faint/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/12 disabled:opacity-50";
+  "w-full rounded-xl border border-line-strong bg-panel px-3.5 text-[14px] text-ink placeholder:text-faint transition-[border-color,box-shadow] duration-200 hover:border-faint/50 focus-visible:outline-none focus-visible:border-brand focus-visible:ring-4 focus-visible:ring-brand/12 aria-[invalid=true]:border-danger aria-[invalid=true]:focus-visible:ring-danger/12 disabled:opacity-50";
 
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...props }, ref) => <input ref={ref} className={cn(fieldClass, "h-11", className)} {...props} />,
@@ -28,14 +28,18 @@ export const NativeSelect = React.forwardRef<HTMLSelectElement, React.SelectHTML
 );
 NativeSelect.displayName = "NativeSelect";
 
-export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
+export function Field({ label, hint, note, error, errorId, children, className }: {
+  label: string; hint?: string; note?: React.ReactNode; error?: string | null; errorId?: string; children: React.ReactNode; className?: string;
+}) {
   return (
-    <label className={cn("grid gap-1.5", className)}>
+    <label className={cn("grid content-start gap-1.5", className)}>
       <span className="text-[13px] font-semibold text-ink">
         {label}
         {hint && <span className="ml-1.5 font-medium text-muted">{hint}</span>}
       </span>
+      {note && <span className="-mt-0.5 flex items-center gap-1.5 text-[13px] text-muted">{note}</span>}
       {children}
+      {error && <span id={errorId} role="alert" className="text-[13px] font-medium text-danger">{error}</span>}
     </label>
   );
 }

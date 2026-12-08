@@ -58,7 +58,7 @@ export default function App() {
       <div className="flex h-full flex-col gap-3 p-2 sm:p-3">
         <header className="flex items-center justify-between px-2 lg:hidden">
           <Logo />
-          <Button size="sm" onClick={() => startNew()}><Plus className="size-4" /> Новый звонок</Button>
+          <Button size="sm" onClick={() => startNew()} className={cn(newOpen && "invisible")}><Plus className="size-4" /> Новый звонок</Button>
         </header>
         <div className="flex min-h-0 flex-1 gap-3">
           <Sidebar meta={meta} filter={filter} counts={counts} onFilter={setFilter} onNew={() => startNew()} newActive={newOpen} />
@@ -69,7 +69,7 @@ export default function App() {
             />
             <div className={cn("min-h-0 min-w-0 flex-1", detail ? "flex" : "hidden md:flex")}>
               {newOpen ? (
-                <NewCall meta={meta} draft={draft} onStarted={(c) => { reload(); open(c.id); }} />
+                <NewCall meta={meta} draft={draft} onStarted={(c) => { reload(); open(c.id); }} onBack={() => setNewOpen(false)} />
               ) : current ? (
                 <CallView
                   key={current} id={current} meta={meta}
