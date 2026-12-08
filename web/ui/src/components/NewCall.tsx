@@ -116,7 +116,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
   );
   const next = phone
     ? <>Позвоним в <b className="font-semibold text-ink">{form.company?.trim() || "…"}</b> на номер <b className="font-semibold text-ink tabular">{form.phone_number?.trim() || "…"}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.</>
-    : <>Второй агент сыграет компанию, разговор пойдёт {LANG_NAME[form.language ?? "vi"]}. Вы увидите его по-русски и сможете подсказывать.</>;
+    : <>Второй агент сыграет компанию, разговор пойдёт {LANG_NAME[form.language ?? "vi"]}.</>;
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-panel">
@@ -128,8 +128,8 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
             </Button>
           )}
           <h1 className="text-[26px] font-bold tracking-[-0.025em]">Новый звонок</h1>
-          <p className="max-w-[60ch] text-[15px] leading-relaxed text-muted">
-            Опишите, чего нужно добиться. Агент позвонит от вашего имени и будет вести разговор, а вы увидите его по-русски и сможете подсказывать.
+          <p className="text-[15px] leading-relaxed text-muted">
+            Агент позвонит от вашего имени. Вы увидите разговор по-русски и сможете подсказывать.
           </p>
         </div>
 
@@ -235,17 +235,14 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
 
         <div className="sticky bottom-0 -mx-4 bg-panel/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
           <Row label="">
-            <div className="grid gap-2.5">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <Button type="submit" size="lg" disabled={busy} aria-busy={busy} className="min-w-[180px]">
-                  {busy ? <Loader2 className="size-[18px] animate-spin" /> : phone ? <PhoneOutgoing className="size-[18px]" /> : <Bot className="size-[18px]" />}
-                  {busy ? "Запускаю…" : phone ? "Позвонить" : "Запустить диалог"}
-                </Button>
-                <span className="hidden text-[13px] text-faint sm:inline"><kbd className="font-sans">⌘</kbd> + Enter</span>
-              </div>
+            <div className="flex flex-col gap-x-5 gap-y-2 sm:flex-row sm:items-center">
+              <Button type="submit" size="lg" disabled={busy} aria-busy={busy} className="shrink-0 sm:min-w-[180px]">
+                {busy ? <Loader2 className="size-[18px] animate-spin" /> : phone ? <PhoneOutgoing className="size-[18px]" /> : <Bot className="size-[18px]" />}
+                {busy ? "Запускаю…" : phone ? "Позвонить" : "Запустить диалог"}
+              </Button>
               {err
                 ? <p role="alert" className="text-[14px] text-danger">{err}</p>
-                : <p className={cn("max-w-[62ch] text-[13px] leading-relaxed text-muted", !phone && "hidden sm:block")}>{next}</p>}
+                : <p className={cn("max-w-[56ch] text-[13px] leading-snug text-muted", !phone && "hidden sm:block")}>{next}</p>}
             </div>
           </Row>
         </div>

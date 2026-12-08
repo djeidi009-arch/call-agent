@@ -11,13 +11,17 @@
   --color-ink: #15171a;
   --color-muted: #5b606b;
   --color-faint: #686d77;
-  --color-brand: #157347;
-  --color-brand-hover: #0f6239;
-  --color-brand-soft: #e6f4ec;
-  --color-brand-tint: #f2faf5;
-  --color-brand-ink: #0b4a2b;
-  --color-brand-line: #bfe3cd;
-  --color-on-brand-soft: #d3eede;
+  /* one accent: the violet that opens the CTA gradient. Green is kept only for "live / ok" status. */
+  --color-brand: #7c3aed;
+  --color-brand-hover: #6d28d9;
+  --color-brand-soft: #ede9fe;
+  --color-brand-tint: #f5f3ff;
+  --color-brand-ink: #4c1d95;
+  --color-brand-line: #ddd6fe;
+  --color-on-brand-soft: #ede9fe;
+  --color-ok: #157347;
+  --color-ok-soft: #e6f4ec;
+  --color-ok-ink: #0b4a2b;
   --color-danger: #c8362a;
   --color-danger-soft: #fdeeec;
   --color-warn: #9a5b06;
@@ -26,7 +30,7 @@
   /* shadcn/ui semantic tokens, mapped onto the palette above */
   --color-background: #ffffff;
   --color-foreground: #15171a;
-  --color-primary: #157347;
+  --color-primary: #7c3aed;
   --color-primary-foreground: #ffffff;
   --color-secondary: #f6f7f9;
   --color-secondary-foreground: #15171a;
@@ -36,7 +40,7 @@
   --color-destructive: #c8362a;
   --color-border: #e5e7eb;
   --color-input: #d6d9df;
-  --color-ring: #157347;
+  --color-ring: #7c3aed;
   --color-popover: #ffffff;
   --color-popover-foreground: #15171a;
   /* primary CTA only: violet -> pink -> orange; the pink middle keeps white text at >= 4.5:1 */

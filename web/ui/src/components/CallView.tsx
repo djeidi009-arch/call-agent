@@ -28,7 +28,7 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
   const active = call ? isActive(call.status) : false;
   const seconds = useElapsed(call?.created_at, call?.ended_at, active);
 
-  if (error) return <Empty title="Звонок не найден" text={error} action={<Button variant="outline" onClick={onBack}>К списку</Button>} />;
+  if (error) return <Empty title="Звонок не найден" text={/не найден|not found|404/i.test(error) ? "Возможно, его удалили." : error} action={<Button variant="outline" onClick={onBack}>К списку</Button>} />;
   if (!call) return <div className="flex flex-1 items-center justify-center"><ShinyText text="Загружаю звонок…" /></div>;
 
   const p = call.params;
@@ -245,19 +245,19 @@ function Bubble({ line, lang, name, fresh, pause, ended }: { line: Line; lang: s
         <div
           className={cn(
             "rounded-[20px] px-4 py-3",
-            mine ? "rounded-br-md bg-brand text-white" : "rounded-bl-md bg-panel shadow-[0_1px_2px_rgb(16_24_40/0.05)] ring-1 ring-line/70",
+            mine ? "rounded-br-md bg-brand-soft text-ink" : "rounded-bl-md bg-panel shadow-[0_1px_2px_rgb(16_24_40/0.05)] ring-1 ring-line/70",
           )}
         >
           <p className="text-pretty text-[15px] leading-[1.5]">
             {line.translation ? (
               <BlurText text={line.translation} animate={fresh} />
             ) : ended ? (
-              <span className={mine ? "text-on-brand-soft" : "text-muted"}>Без перевода</span>
+              <span className={mine ? "text-brand-ink/70" : "text-muted"}>Без перевода</span>
             ) : (
               <ShinyText text="Перевожу…" base={mine ? "#bfe3cd" : "#686d77"} shine={mine ? "#ffffff" : "#c9ccd3"} />
             )}
           </p>
-          <p lang={lang} className={cn("mt-1.5 text-[13px] leading-[1.45]", mine ? "text-on-brand-soft" : "text-muted")}>{line.text}</p>
+          <p lang={lang} className={cn("mt-1.5 text-[13px] leading-[1.45]", mine ? "text-brand-ink/70" : "text-muted")}>{line.text}</p>
         </div>
       </div>
     </motion.div>

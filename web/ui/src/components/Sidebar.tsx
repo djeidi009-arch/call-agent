@@ -15,7 +15,7 @@ export const FILTERS: { id: Filter; label: string; icon: typeof PhoneCall }[] = 
 export function Logo() {
   return (
     <div className="flex items-center gap-2.5">
-      <span className="flex size-9 items-center justify-center rounded-[11px] bg-brand text-white shadow-[0_2px_6px_rgb(11_74_43/0.3)]">
+      <span className="flex size-9 items-center justify-center rounded-[11px] bg-ink text-white">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" />
           <path d="M15 3.5a6 6 0 0 1 5.5 5.5" />
@@ -39,13 +39,13 @@ export function Sidebar({
   return (
     <aside className="hidden w-[220px] shrink-0 flex-col gap-6 px-2 py-3 lg:flex">
       <div className="px-2"><Logo /></div>
-      <Button onClick={onNew} size="lg" variant="outline" aria-current={newActive ? "page" : undefined} className={cn("w-full justify-start border-line", newActive && "border-brand-line text-brand-ink")}>
+      <Button onClick={onNew} size="lg" variant="outline" aria-current={newActive ? "page" : undefined} className="w-full border-line">
         <Plus className="size-[18px]" strokeWidth={2.25} />
         Новый звонок
       </Button>
       <nav aria-label="Звонки" className="grid gap-0.5">
         {FILTERS.map(({ id, label, icon: Icon }) => {
-          const active = filter === id && !newActive;
+          const active = filter === id;
           return (
             <button
               key={id}
@@ -56,10 +56,10 @@ export function Sidebar({
                 active ? "bg-panel text-ink shadow-[0_1px_2px_rgb(16_24_40/0.06)]" : "text-muted hover:bg-panel/60 hover:text-ink",
               )}
             >
-              <Icon className={cn("size-[18px]", active ? "text-brand" : "")} strokeWidth={1.75} />
+              <Icon className={cn("size-[18px]", active ? "text-ink" : "")} strokeWidth={1.75} />
               <span className="flex-1">{label}</span>
               {counts[id] > 0 && (
-                <span className={cn("tabular text-[12px]", id === "live" ? "rounded-full bg-brand px-1.5 py-0.5 text-white" : "text-faint")}>
+                <span className={cn("tabular text-[12px]", id === "live" ? "rounded-full bg-ok px-1.5 py-0.5 text-white" : "text-faint")}>
                   {counts[id]}
                 </span>
               )}
@@ -80,7 +80,7 @@ export function Sidebar({
 function SystemRow({ ok, icon: Icon, on, off }: { ok: boolean; icon: typeof PhoneCall; on: string; off: string }) {
   return (
     <div className="flex items-center gap-2.5 text-[13px] font-medium">
-      <Icon className={cn("size-4", ok ? "text-brand" : "text-warn")} strokeWidth={1.75} />
+      <Icon className={cn("size-4", ok ? "text-ok" : "text-warn")} strokeWidth={1.75} />
       <span className={ok ? "text-ink" : "text-warn"}>{ok ? on : off}</span>
     </div>
   );
