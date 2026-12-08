@@ -258,6 +258,13 @@ async def entrypoint(ctx: JobContext) -> None:
     def _on_state(ev) -> None:
         reporter.fire("agent_state", state=ev.new_state)
 
+    if p.mode == "phone":
+        # The person on the line has no agent state; report when they speak so
+        # the backend can measure "they stopped -> agent started" for each reply.
+        @session.on("user_state_changed")
+        def _on_callee_state(ev) -> None:
+            reporter.fire("agent_state", role="callee", state=ev.new_state)
+
     @session.on("close")
     def _on_close(ev) -> None:
         err = getattr(ev, "error", None)
