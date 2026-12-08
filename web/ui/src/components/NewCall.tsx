@@ -106,7 +106,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto bg-panel">
-      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate className="mx-auto grid max-w-[640px] gap-7 px-4 py-6 sm:px-8 sm:py-10">
+      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate className="grid w-full max-w-[920px] gap-7 px-4 py-6 sm:px-8 sm:py-8 xl:px-10">
         <div className="grid gap-2">
           {onBack && (
             <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2 justify-self-start md:hidden">
