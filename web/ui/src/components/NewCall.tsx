@@ -105,8 +105,8 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
   });
 
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto bg-canvas">
-      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate className="mx-auto grid max-w-[680px] gap-6 px-4 py-6 sm:px-8 sm:py-10">
+    <div className="min-h-0 flex-1 overflow-y-auto bg-panel">
+      <form ref={formRef} onSubmit={submit} onKeyDown={onKeyDown} noValidate className="mx-auto grid max-w-[640px] gap-7 px-4 py-6 sm:px-8 sm:py-10">
         <div className="grid gap-2">
           {onBack && (
             <Button type="button" variant="ghost" size="sm" onClick={onBack} className="-ml-2 justify-self-start md:hidden">
@@ -139,7 +139,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           </div>
         </fieldset>
 
-        <section className="grid gap-4 rounded-[22px] bg-panel p-5 shadow-[var(--shadow-panel)] sm:p-6">
+        <section className="grid gap-5">
           <Field label="Цель звонка" error={errors.goal} errorId="err-goal">
             <Textarea
               {...invalid("goal")} rows={4} value={form.goal ?? ""} onChange={set("goal")}
@@ -148,16 +148,18 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
             />
           </Field>
 
-          <div className="grid gap-4 sm:grid-cols-[1fr_180px]">
+          <div className="grid gap-5 sm:grid-cols-[1fr_auto]">
             <Field label="Куда звоним" error={errors.company} errorId="err-company">
               <Input {...invalid("company")} value={form.company ?? ""} onChange={set("company")} placeholder="Название компании, например Vinhomes" />
             </Field>
-            <Field label="Язык разговора">
-              <NativeSelect value={form.language} onChange={set("language")}>
-                <option value="vi">Вьетнамский</option>
-                <option value="en">Английский</option>
-              </NativeSelect>
-            </Field>
+            <div className="grid content-start gap-1.5">
+              <span id="lang-label" className="text-[13px] font-semibold text-ink">Язык</span>
+              <Segmented
+                labelledBy="lang-label" value={form.language ?? "vi"}
+                onChange={(v) => setForm((f) => ({ ...f, language: v as Draft["language"] }))}
+                options={[{ value: "vi", label: "Вьетнамский" }, { value: "en", label: "Английский" }]}
+              />
+            </div>
           </div>
 
           <AnimatePresence initial={false}>
@@ -178,8 +180,8 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           </Field>
         </section>
 
-        <section className="rounded-[22px] bg-panel shadow-[var(--shadow-panel)]">
-          <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} aria-controls="voices-panel" className="flex w-full items-center gap-3 px-5 py-4 text-left sm:px-6">
+        <section className="border-y border-line">
+          <button type="button" onClick={() => setMore((v) => !v)} aria-expanded={more} aria-controls="voices-panel" className="flex w-full items-center gap-3 py-4 text-left">
             <span className="flex-1">
               <span className="block text-[14px] font-semibold">Голоса и персонаж</span>
               <span className="block text-[13px] text-muted">{form.caller_name || "Без имени"}, голос {form.caller_voice}{!phone && `; компания: ${form.callee_voice}`}</span>
@@ -189,7 +191,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           <AnimatePresence initial={false}>
             {more && (
               <motion.div id="voices-panel" role="region" aria-label="Голоса и персонаж" initial={{ height: 0 }} animate={{ height: "auto" }} exit={{ height: 0 }} transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }} className="overflow-hidden">
-                <div className="grid gap-4 border-t border-line px-5 pb-5 pt-4 sm:px-6">
+                <div className="grid gap-5 pb-5 pt-1">
                   <div className="grid gap-4 sm:grid-cols-3">
                     <Field label="Моё имя"><Input value={form.caller_name ?? ""} onChange={set("caller_name")} /></Field>
                     <Field label="Мой голос">
@@ -212,7 +214,7 @@ export function NewCall({ meta, draft, onStarted, onBack }: {
           </AnimatePresence>
         </section>
 
-        <div className="sticky bottom-0 -mx-4 grid gap-3 bg-canvas/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+        <div className="sticky bottom-0 -mx-4 grid gap-3 bg-panel/95 px-4 pb-4 pt-3 backdrop-blur-sm sm:static sm:mx-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
           {phone && (
             <p className="rounded-2xl border border-brand-line bg-brand-tint px-4 py-3 text-[14px] leading-relaxed text-brand-ink">
               Позвоним в <b>{form.company?.trim() || "…"}</b> на <b className="tabular">{form.phone_number?.trim() || "…"}</b>, говорим {LANG_NAME[form.language ?? "vi"]} от имени {form.caller_name?.trim() || "без имени"}.
@@ -238,9 +240,9 @@ function ModeCard({ checked, onSelect, icon: Icon, title, text, disabled }: {
   return (
     <label
       className={cn(
-        "relative flex cursor-pointer gap-3.5 rounded-[18px] border bg-panel p-4 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand transition-[border-color,box-shadow,background-color] duration-200",
-        checked ? "border-brand bg-brand-tint ring-4 ring-brand/10" : "border-line hover:border-line-strong",
-        disabled && "cursor-not-allowed bg-canvas",
+        "relative flex cursor-pointer gap-3 rounded-2xl border bg-panel p-3.5 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-brand transition-[border-color,box-shadow,background-color] duration-200",
+        checked ? "border-brand bg-brand-tint" : "border-line hover:border-line-strong",
+        disabled && "cursor-not-allowed",
       )}
     >
       <input type="radio" name="mode" className="sr-only" checked={checked} disabled={disabled} onChange={onSelect} />
@@ -252,5 +254,29 @@ function ModeCard({ checked, onSelect, icon: Icon, title, text, disabled }: {
         <span className="text-[13px] leading-snug text-muted">{text}</span>
       </span>
     </label>
+  );
+}
+
+function Segmented({ value, onChange, options, labelledBy }: {
+  value: string; onChange: (v: string) => void; options: { value: string; label: string }[]; labelledBy: string;
+}) {
+  return (
+    <div role="radiogroup" aria-labelledby={labelledBy} className="inline-flex h-11 rounded-xl bg-canvas p-1">
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <label
+            key={o.value}
+            className={cn(
+              "flex cursor-pointer items-center rounded-[9px] px-3.5 text-[14px] font-semibold transition-[background-color,color,box-shadow] duration-200 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-brand",
+              on ? "bg-panel text-ink shadow-[0_1px_2px_rgb(16_24_40/0.08)]" : "text-muted hover:text-ink",
+            )}
+          >
+            <input type="radio" name={labelledBy} className="sr-only" checked={on} onChange={() => onChange(o.value)} />
+            {o.label}
+          </label>
+        );
+      })}
+    </div>
   );
 }

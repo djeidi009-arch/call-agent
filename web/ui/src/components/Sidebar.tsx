@@ -39,7 +39,7 @@ export function Sidebar({
   return (
     <aside className="hidden w-[220px] shrink-0 flex-col gap-6 px-2 py-3 lg:flex">
       <div className="px-2"><Logo /></div>
-      <Button onClick={onNew} size="lg" className={cn("w-full justify-start", newActive && "bg-brand-hover")}>
+      <Button onClick={onNew} size="lg" variant="outline" aria-current={newActive ? "page" : undefined} className={cn("w-full justify-start border-line", newActive && "border-brand-line text-brand-ink")}>
         <Plus className="size-[18px]" strokeWidth={2.25} />
         Новый звонок
       </Button>

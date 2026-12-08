@@ -58,7 +58,7 @@ export default function App() {
       <div className="flex h-full flex-col gap-3 p-2 sm:p-3">
         <header className="flex items-center justify-between px-2 lg:hidden">
           <Logo />
-          <Button size="sm" onClick={() => startNew()} className={cn(newOpen && "invisible")}><Plus className="size-4" /> Новый звонок</Button>
+          <Button size="sm" variant="outline" onClick={() => startNew()} className={cn(newOpen && "invisible")}><Plus className="size-4" /> Новый звонок</Button>
         </header>
         <div className="flex min-h-0 flex-1 gap-3">
           <Sidebar meta={meta} filter={filter} counts={counts} onFilter={setFilter} onNew={() => startNew()} newActive={newOpen} />
