@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import telephony
 from .db import ACTIVE, DB
 from .llm import Translator
 from .rooms import LIVEKIT_PUBLIC_URL, Rooms
@@ -24,7 +25,6 @@ logging.basicConfig(level=logging.INFO)
 
 INTERNAL_TOKEN = os.getenv("INTERNAL_TOKEN", "dev-internal-token")
 DB_PATH = os.getenv("DB_PATH", "data/calls.db")
-SIP_ENABLED = bool(os.getenv("SIP_OUTBOUND_TRUNK_ID"))
 STATIC = Path(__file__).resolve().parent.parent / "static"
 
 VOICES = [
@@ -144,7 +144,7 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
             "languages": {"vi": "Вьетнамский", "en": "Английский"},
             "quick_actions": QUICK_ACTIONS,
             "gemini_key": app.state.tr.enabled,
-            "telephony": SIP_ENABLED,
+            "telephony": telephony.configured(),
             "livekit_url": LIVEKIT_PUBLIC_URL,
         }
 
@@ -155,10 +155,16 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
     @app.post("/api/calls")
     async def create_call(body: CallIn) -> dict:
         if body.mode == "phone":
-            if not SIP_ENABLED:
-                raise HTTPException(400, "Телефония ещё не настроена (SIP_OUTBOUND_TRUNK_ID пуст).")
-            if not body.phone_number.startswith("+"):
+            if not telephony.configured():
+                raise HTTPException(400, "Телефония ещё не настроена (нет SIP_TRUNK_ADDRESS в .env).")
+            body.phone_number = "".join(c for c in body.phone_number if c.isdigit() or c == "+")
+            if not body.phone_number.startswith("+") or len(body.phone_number) < 8:
                 raise HTTPException(400, "Номер нужен в формате +84..., +1...")
+            try:
+                trunk_id = await app.state.rooms.outbound_trunk()
+            except Exception as e:
+                log.exception("trunk setup failed")
+                raise HTTPException(502, f"SIP-транк не настроился: {e}") from e
         params = body.model_dump()
         title = body.company or body.goal[:60]
         call = app.state.db.create_call(body.mode, body.language, title, params)
@@ -170,6 +176,8 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
             **common, "role": "caller", "voice": body.caller_voice,
             "goal": body.goal, "context": body.context, "phone_number": body.phone_number,
         }]
+        if body.mode == "phone":
+            agents[0]["sip_trunk_id"] = trunk_id
         if body.mode == "dialog":
             agents.append({
                 **common, "role": "callee", "voice": body.callee_voice,

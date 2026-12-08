@@ -30,6 +30,9 @@ class FakeRooms:
     def listener_token(self, call_id):
         return "tok"
 
+    async def outbound_trunk(self):
+        return "ST_test"
+
 
 class FakeTranslator:
     enabled = True
@@ -172,3 +175,25 @@ def test_translator_falls_back_when_model_missing():
     assert asyncio.run(tr.translate("Hi", "en")) == "Привет"
     assert calls == ["gemini-flash-lite-latest", llm.FALLBACK_MODEL]
     assert tr.models["translate"] == llm.FALLBACK_MODEL
+
+
+def test_phone_call_needs_telephony(env, monkeypatch):
+    client, _ = env
+    for k in ("SIP_OUTBOUND_TRUNK_ID", "SIP_TRUNK_ADDRESS", "SIP_CALLER_NUMBER"):
+        monkeypatch.delenv(k, raising=False)
+    assert client.get("/api/meta").json()["telephony"] is False
+    r = client.post("/api/calls", json={"goal": "Узнать цену", "mode": "phone", "phone_number": "+84901234567"})
+    assert r.status_code == 400
+
+
+def test_phone_call_uses_trunk_from_env(env, monkeypatch):
+    client, rooms = env
+    monkeypatch.delenv("SIP_OUTBOUND_TRUNK_ID", raising=False)
+    monkeypatch.setenv("SIP_TRUNK_ADDRESS", "x.pstn.twilio.com")
+    monkeypatch.setenv("SIP_CALLER_NUMBER", "+84900000000")
+    assert client.get("/api/meta").json()["telephony"] is True
+    call = new_call(client, mode="phone", phone_number="+84 90 123-45-67")
+    (call_id, agents), = rooms.started
+    assert call_id == call["id"] and len(agents) == 1
+    assert agents[0]["sip_trunk_id"] == "ST_test"
+    assert agents[0]["phone_number"] == "+84901234567"
