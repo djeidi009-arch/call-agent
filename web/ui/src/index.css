@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "@fontsource-variable/manrope";
+
+@theme {
+  --font-sans: "Manrope Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ground: #eceef1; /* darker than the contract's #F2F3F5 so white panels separate */
+  --color-canvas: #f6f7f9;
+  --color-panel: #ffffff;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d6d9df;
+  --color-ink: #15171a;
+  --color-muted: #5b606b;
+  --color-faint: #686d77;
+  --color-brand: #157347;
+  --color-brand-hover: #0f6239;
+  --color-brand-soft: #e6f4ec;
+  --color-brand-tint: #f2faf5;
+  --color-brand-ink: #0b4a2b;
+  --color-brand-line: #bfe3cd;
+  --color-on-brand-soft: #d3eede;
+  --color-danger: #c8362a;
+  --color-danger-soft: #fdeeec;
+  --color-warn: #9a5b06;
+  --color-warn-soft: #fdf3e1;
+  --radius-panel: 20px;
+  --shadow-panel: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(16 24 40 / 0.08);
+  --shadow-pop: 0 2px 6px rgb(16 24 40 / 0.06), 0 16px 32px -16px rgb(16 24 40 / 0.18);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html, body, #root { height: 100%; }
+  body {
+    @apply bg-ground text-ink font-sans antialiased;
+    font-size: 14px;
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection { background: var(--color-brand-soft); color: var(--color-brand-ink); }
+  :focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+  input, textarea, select { caret-color: var(--color-brand); }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+@keyframes shine {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@keyframes livebar {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+@keyframes dots {
+  0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-2px); }
+}
