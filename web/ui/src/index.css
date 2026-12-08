@@ -3,25 +3,25 @@
 
 @theme {
   --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --color-ground: #f3f2f8; /* darker than the contract's #F2F3F5 so white panels separate */
-  --color-canvas: #f7f6fb;
+  --color-ground: #f1f4f8; /* darker than the contract's #F2F3F5 so white panels separate */
+  --color-canvas: #f6f8fb;
   --color-panel: #ffffff;
-  --color-line: #e9e7f1;
-  --color-line-strong: #d9d6e4;
-  --color-ink: #1c1a2e;
-  --color-muted: #6b6882;
-  --color-faint: #7d7a92;
-  /* «Лаванда»: one accent for selection, focus, live status and hints; icons stay ink; red/amber only for problems. */
-  --color-brand: #6c5ce7;
-  --color-brand-hover: #5b4bd6;
-  --color-brand-soft: #efedfd;
-  --color-brand-tint: #f6f5fe;
-  --color-brand-ink: #3f32a8;
-  --color-brand-line: #dcd7fb;
-  --color-on-brand-soft: #efedfd;
-  --color-ok: #6c5ce7;
-  --color-ok-soft: #efedfd;
-  --color-ok-ink: #3f32a8;
+  --color-line: #e5eaf0;
+  --color-line-strong: #d3dbe5;
+  --color-ink: #111827;
+  --color-muted: #5b6472;
+  --color-faint: #768091;
+  /* Dodger Blue (Nikita's palette, 50..950): one accent for selection, focus, live status and hints; icons stay ink; red/amber only for problems. */
+  --color-brand: #138dfc;
+  --color-brand-hover: #0d74e8;
+  --color-brand-soft: #d8f1ff;
+  --color-brand-tint: #eef9ff;
+  --color-brand-ink: #125dbb;
+  --color-brand-line: #bae7ff;
+  --color-on-brand-soft: #d8f1ff;
+  --color-ok: #138dfc;
+  --color-ok-soft: #d8f1ff;
+  --color-ok-ink: #125dbb;
   --color-danger: #d4493f;
   --color-danger-soft: #fcefee;
   --color-warn: #a8691a;
@@ -29,22 +29,22 @@
   --radius-panel: 20px;
   /* shadcn/ui semantic tokens, mapped onto the palette above */
   --color-background: #ffffff;
-  --color-foreground: #1c1a2e;
-  --color-primary: #6c5ce7;
+  --color-foreground: #111827;
+  --color-primary: #138dfc;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #f7f6fb;
-  --color-secondary-foreground: #1c1a2e;
-  --color-accent: #f7f6fb;
-  --color-accent-foreground: #1c1a2e;
-  --color-muted-foreground: #6b6882;
+  --color-secondary: #f6f8fb;
+  --color-secondary-foreground: #111827;
+  --color-accent: #f6f8fb;
+  --color-accent-foreground: #111827;
+  --color-muted-foreground: #5b6472;
   --color-destructive: #d4493f;
-  --color-border: #e9e7f1;
-  --color-input: #d9d6e4;
-  --color-ring: #6c5ce7;
+  --color-border: #e5eaf0;
+  --color-input: #d3dbe5;
+  --color-ring: #138dfc;
   --color-popover: #ffffff;
-  --color-popover-foreground: #1c1a2e;
-  /* primary CTA only: the accent violet into a lighter lavender */
-  --gradient-cta: linear-gradient(135deg, #6c5ce7 0%, #9b87f5 100%);
+  --color-popover-foreground: #111827;
+  /* primary CTA only: Dodger Blue 500 -> 700 */
+  --gradient-cta: linear-gradient(135deg, #2ba8ff 0%, #0d74e8 100%);
   --shadow-panel: 0 1px 2px rgb(16 24 40 / 0.04), 0 8px 24px -12px rgb(16 24 40 / 0.08);
   --shadow-pop: 0 2px 6px rgb(16 24 40 / 0.06), 0 16px 32px -16px rgb(16 24 40 / 0.18);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);

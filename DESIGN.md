@@ -8,25 +8,25 @@ A calm, light inbox console. Soft cool-grey ground, white rounded panels, hairli
 
 ## Color
 
+Palette Dodger Blue (picked by Nikita, 2026-12-08; scale 50 #EEF9FF, 100 #D8F1FF, 200 #BAE7FF, 300 #8ADAFF, 400 #53C4FF, 500 #2BA8FF, 600 #138DFC, 700 #0D74E8, 800 #125DBB, 900 #155093, 950 #123159). One accent for selection, focus, live status, hints and agent bubbles. Icons are ink/muted. Red and amber only for problems. The only gradient is the primary CTA.
+
 | Token | Hex | Use |
 |---|---|---|
-Palette «Лаванда» (chosen by Nikita, 2026-12-08): one accent for selection, focus, live status, hints and agent bubbles. Icons are ink/muted, never coloured. Red and amber appear only for problems. The only gradient is the primary CTA, made from the same accent.
-
-| ground | #F3F2F8 | page behind panels |
-| canvas | #F7F6FB | transcript area, quiet fills |
+| ground | #F1F4F8 | page behind panels |
+| canvas | #F6F8FB | transcript area, quiet fills |
 | panel | #FFFFFF | panels, company bubbles |
-| line / line-strong | #E9E7F1 / #D9D6E4 | dividers / field borders |
-| ink | #1C1A2E | text, logo, send button |
-| muted / faint | #6B6882 / #7D7A92 | secondary text, icons / placeholders, timestamps |
-| brand | #6C5CE7 | accent: selection, focus ring, live dot, counters |
-| brand-hover | #5B4BD6 | hover / pressed |
-| brand-soft / brand-tint / brand-line | #EFEDFD / #F6F5FE / #DCD7FB | agent bubbles, selected list row, hint panel |
-| brand-ink | #3F32A8 | text on lavender |
-| gradient-cta | #6C5CE7 → #9B87F5 | primary button only, one per screen |
+| line / line-strong | #E5EAF0 / #D3DBE5 | dividers / field borders |
+| ink | #111827 | text, logo, send button |
+| muted / faint | #5B6472 / #768091 | secondary text, icons / placeholders, timestamps |
+| brand (600) | #138DFC | accent: selection, focus ring, live dot, counters |
+| brand-hover (700) | #0D74E8 | hover / pressed |
+| brand-soft / tint / line (100 / 50 / 200) | #D8F1FF / #EEF9FF / #BAE7FF | agent bubbles, selected row, hint panel |
+| brand-ink (800) | #125DBB | text on light blue |
+| gradient-cta | 500 #2BA8FF → 700 #0D74E8 | primary button only, one per screen |
 | danger / danger-soft | #D4493F / #FCEFEE | end call, errors |
 | warn / warn-soft | #A8691A / #FBF3E4 | dialing, setup warnings |
 
-Contact avatars take one of four lavender/grey tints by name hash (`lib/format.ts`).
+Contact avatars take one of four light-blue/grey tints by name hash (`lib/format.ts`).
 
 ## Type
 

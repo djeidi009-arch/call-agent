@@ -20,12 +20,12 @@ export function initials(name: string) {
   return (w[0][0] + (w[1]?.[0] ?? "")).toUpperCase();
 }
 
-// Avatars stay inside the «Лаванда» palette: lavender and cool greys, never a rainbow.
+// Avatars stay inside the Dodger Blue palette: light blues and cool greys, never a rainbow.
 const TINTS = [
-  ["#EFEDFD", "#3F32A8"],
-  ["#F1F0F5", "#4A475E"],
-  ["#E9E7F7", "#4D3F9E"],
-  ["#F4F3F8", "#5B5872"],
+  ["#D8F1FF", "#125DBB"],
+  ["#EEF2F6", "#3E4757"],
+  ["#EEF9FF", "#155093"],
+  ["#E5EAF0", "#4B5563"],
 ];
 export function tintFor(key: string) {
   let h = 0;
