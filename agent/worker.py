@@ -41,11 +41,11 @@ log = logging.getLogger("call-agent")
 AGENT_NAME = os.getenv("AGENT_NAME", "call-agent")
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000").rstrip("/")
 INTERNAL_TOKEN = os.getenv("INTERNAL_TOKEN", "dev-internal-token")
-REALTIME_MODEL = os.getenv("GEMINI_REALTIME_MODEL", "gemini-2.5-flash-native-audio-preview-12-2025")
+REALTIME_MODEL = os.getenv("GEMINI_REALTIME_MODEL", "gemini-3.1-flash-live-preview")
 SIP_OUTBOUND_TRUNK_ID = os.getenv("SIP_OUTBOUND_TRUNK_ID", "")
 QUIET_SECONDS = float(os.getenv("QUIET_SECONDS", "1.5"))
 MAX_CALL_SECONDS = int(os.getenv("MAX_CALL_SECONDS", "900"))
-SILENCE_NUDGE_SECONDS = float(os.getenv("SILENCE_NUDGE_SECONDS", "5"))
+SILENCE_NUDGE_SECONDS = float(os.getenv("SILENCE_NUDGE_SECONDS", "1.5"))
 
 
 class Reporter:
