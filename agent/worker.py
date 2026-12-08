@@ -133,9 +133,9 @@ def text_bridge(p: CallParams) -> bool:
 
 
 def local_turns(p: CallParams) -> bool:
-    """Phone calls: detect end of the callee's turn locally (Silero VAD) instead of
+    """Experimental, off by default (LOCAL_TURN_DETECTION=1): detect end of turn locally (Silero VAD) instead of
     waiting for Gemini, which took 3-6 s per reply on telephone audio."""
-    return p.mode == "phone" and os.getenv("LOCAL_TURN_DETECTION", "1") != "0"
+    return p.mode == "phone" and os.getenv("LOCAL_TURN_DETECTION", "0") == "1"
 
 
 def build_model(p: CallParams) -> google.realtime.RealtimeModel:
