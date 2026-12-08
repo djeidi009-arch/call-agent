@@ -7,12 +7,14 @@ export function renderMarkdown(md: string): ReactNode[] {
   const flush = () => {
     if (!list) return;
     const k = out.length;
-    out.push(list.ordered ? <ol key={k}>{list.items}</ol> : <ul key={k}>{list.items}</ul>);
+    out.push(list.ordered
+      ? <ol key={k} className="flex list-decimal flex-col gap-050 pl-250">{list.items}</ol>
+      : <ul key={k} className="flex list-disc flex-col gap-050 pl-250">{list.items}</ul>);
     list = null;
   };
   const inline = (t: string) =>
     t.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
-      part.startsWith("**") && part.endsWith("**") ? <strong key={i}>{part.slice(2, -2)}</strong> : part,
+      part.startsWith("**") && part.endsWith("**") ? <strong key={i} className="font-600">{part.slice(2, -2)}</strong> : part,
     );
   for (const raw of md.split("\n")) {
     const line = raw.trim();
@@ -25,7 +27,7 @@ export function renderMarkdown(md: string): ReactNode[] {
       list.items.push(<li key={list.items.length}>{inline(m[2])}</li>);
     } else {
       flush();
-      out.push(h ? <h3 key={out.length}>{inline(h[1])}</h3> : <p key={out.length}>{inline(line)}</p>);
+      out.push(h ? <h3 key={out.length} className="text-title-s text-text">{inline(h[1])}</h3> : <p key={out.length}>{inline(line)}</p>);
     }
   }
   flush();

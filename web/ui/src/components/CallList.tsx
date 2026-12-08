@@ -1,25 +1,27 @@
-import { Plus, Search } from "lucide-react";
-import { Button } from "./ui/button";
-import { Tip } from "./ui/tooltip";
 import { useMemo, useState } from "react";
+import { Plus, Search } from "lucide-react";
 import { LANG, type CallSummary } from "@/lib/api";
 import { fmtWhen } from "@/lib/format";
-import { Skeleton } from "./ui/skeleton";
 import { cn } from "@/lib/utils";
-import { Avatar } from "./Avatar";
-import { FILTERS, type Filter } from "./Sidebar";
-import { StatusDot } from "./StatusPill";
+import { FILTERS, type Filter } from "./AppSidebar";
+import { StatusBadge } from "./StatusBadge";
+import { Avatar } from "./ui/avatar";
+import { Card, CardAction, CardHeader, CardTitle } from "./ui/card";
+import { EmptyState } from "./ui/empty-state";
+import { IconButton } from "./ui/icon-button";
+import { Input } from "./ui/input";
+import { Skeleton, SkeletonGroup } from "./ui/skeleton";
+import { SidebarTrigger } from "./ui/sidebar";
 
 export function CallList({
-  calls, filter, current, onPick, onFilter, onTest, testActive, className,
+  calls, filter, current, onPick, onTest, testActive, className,
 }: {
-  onTest: () => void;
-  testActive: boolean;
   calls: CallSummary[] | null;
   filter: Filter;
   current: string | null;
   onPick: (id: string) => void;
-  onFilter: (f: Filter) => void;
+  onTest: () => void;
+  testActive: boolean;
   className?: string;
 }) {
   const [q, setQ] = useState("");
@@ -35,49 +37,40 @@ export function CallList({
   const title = FILTERS.find((f) => f.id === filter)!.label;
 
   return (
-    <section aria-label="История звонков" className={cn("flex min-h-0 w-full flex-col border-line md:w-[300px] md:shrink-0 md:border-r", className)}>
-      <div className="grid gap-3 px-4 pb-3 pt-4">
-        <div className="flex items-center justify-between">
-          <h2 className="truncate text-[17px] font-bold tracking-[-0.01em]">{title}</h2>
-          {filter === "dialog" && (
-            <Tip label="Новый тестовый диалог">
-              <Button size="icon-sm" variant="outline" onClick={onTest} aria-label="Новый тестовый диалог" aria-pressed={testActive} className={cn("ml-auto max-lg:mr-2", testActive && "bg-canvas")}>
-                <Plus className="size-4" />
-              </Button>
-            </Tip>
-          )}
-          <select
-            aria-label="Показать"
-            value={filter}
-            onChange={(e) => onFilter(e.target.value as Filter)}
-            className="h-8 rounded-lg bg-canvas px-2 text-[13px] font-semibold text-muted lg:hidden"
-          >
-            {FILTERS.map((f) => <option key={f.id} value={f.id}>{f.label}</option>)}
-          </select>
+    <Card aria-label="История звонков" className={cn("min-h-0 shrink-0 gap-150 bp-200:p-200", className)}>
+      <CardHeader className="flex-nowrap">
+        <div className="flex min-w-0 items-center gap-100">
+          <SidebarTrigger className="bp-200:hidden" />
+          <CardTitle as="h2" className="truncate">{title}</CardTitle>
         </div>
-        <label className="relative block">
-          <span className="sr-only">Поиск по звонкам</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" strokeWidth={1.75} />
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Найти звонок"
-            className="h-10 w-full rounded-xl bg-canvas pl-9 pr-3 text-[14px] placeholder:text-faint focus-visible:bg-panel focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand/30"
-          />
-        </label>
-      </div>
+        {filter === "dialog" && (
+          <CardAction>
+            <IconButton label="Новый тестовый диалог" icon={<Plus />} variant="secondary" size="s" aria-pressed={testActive} onClick={onTest} />
+          </CardAction>
+        )}
+      </CardHeader>
+      <Input type="search" size="s" iconStart={<Search />} aria-label="Поиск по звонкам" placeholder="Найти звонок" value={q} onChange={(e) => setQ(e.target.value)} clearable />
 
-      <ul className="min-h-0 flex-1 overflow-y-auto px-2 pb-3">
-        {calls === null &&
-          Array.from({ length: 5 }).map((_, i) => (
-            <li key={i} className="flex gap-3 rounded-2xl px-3 py-3">
-              <Skeleton className="size-10 rounded-full" />
-              <span className="grid flex-1 gap-2 py-1"><Skeleton className="h-3 w-3/4" /><Skeleton className="h-3 w-1/2" /></span>
-            </li>
-          ))}
+      <ul className="-mx-100 flex min-h-0 flex-1 flex-col gap-050 overflow-y-auto px-100">
+        {calls === null && (
+          <li>
+            <SkeletonGroup label="Загружаю звонки">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-150 p-150">
+                  <Skeleton shape="circle" className="size-350" />
+                  <div className="flex flex-1 flex-col gap-100"><Skeleton className="w-3/4" /><Skeleton className="w-1/2" /></div>
+                </div>
+              ))}
+            </SkeletonGroup>
+          </li>
+        )}
         {calls !== null && shown.length === 0 && (
-          <li className="px-4 py-10 text-center text-[13px] leading-relaxed text-muted">
-            {calls.length === 0 ? "Звонков пока нет. Нажмите «Новый звонок», и агент позвонит за вас." : "Под этот фильтр ничего не подходит."}
+          <li>
+            <EmptyState
+              size="s"
+              title={calls.length === 0 ? "Звонков пока нет" : "Ничего не нашлось"}
+              description={calls.length === 0 ? "Нажмите «Новый звонок», и агент позвонит за вас." : "Под этот фильтр и поиск звонков нет."}
+            />
           </li>
         )}
         {shown.map((c) => {
@@ -85,23 +78,24 @@ export function CallList({
           return (
             <li key={c.id}>
               <button
+                type="button"
                 onClick={() => onPick(c.id)}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  "group flex w-full gap-3 rounded-2xl px-3 py-3 text-left transition-colors duration-200",
-                  active ? "bg-brand-tint ring-1 ring-brand-line" : "hover:bg-canvas",
+                  "flex w-full cursor-pointer items-start gap-150 rounded-300 p-150 text-left transition-colors duration-200 ease-100",
+                  active ? "bg-canvas" : "hover:bg-hover",
                 )}
               >
-                <Avatar name={c.title} size={40} />
-                <span className="grid min-w-0 flex-1 gap-0.5">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <span className="min-w-0 truncate font-semibold">{c.title}</span>
-                    <span className="ml-auto shrink-0 text-[12px] text-faint tabular">{fmtWhen(c.created_at)}</span>
+                <Avatar name={c.title} size="s" decorative />
+                <span className="flex min-w-0 flex-1 flex-col gap-050">
+                  <span className="flex min-w-0 items-baseline gap-100">
+                    <span className="min-w-0 flex-1 truncate text-label-m text-text">{c.title}</span>
+                    <span className="shrink-0 text-caption tabular-nums text-text-subtle">{fmtWhen(c.created_at)}</span>
                   </span>
-                  <span className="flex items-center gap-2 text-[13px] text-muted">
-                    <StatusDot status={c.status} />
-                    <span className={cn("truncate", c.status === "failed" && "text-danger")}>
-                      {c.status === "failed" ? "Звонок не удался" : `${c.mode === "dialog" ? "Тестовый диалог" : "Звонок"} · ${LANG[c.language] ?? c.language}`}
+                  <span className="flex min-w-0 items-center gap-100">
+                    {c.status !== "ended" && <StatusBadge status={c.status} />}
+                    <span className="truncate text-body-s text-text-muted">
+                      {c.mode === "dialog" ? "Тест" : "Звонок"} · {LANG[c.language] ?? c.language}
                     </span>
                   </span>
                 </span>
@@ -110,6 +104,6 @@ export function CallList({
           );
         })}
       </ul>
-    </section>
+    </Card>
   );
 }
