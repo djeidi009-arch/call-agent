@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Bot, Lightbulb, Loader2, PanelRight, PhoneOff, RefreshCw, RotateCcw, Trash2, Volume2, VolumeX, Zap } from "lucide-react";
+import { ArrowUp, Bot, Lightbulb, Loader2, PanelRight, PhoneOff, RefreshCw, RotateCcw, Sparkles, Trash2, Volume2, VolumeX, Zap } from "lucide-react";
 import { api, isActive, LANG, post, type Call, type Hint, type Line, type Meta, type Speaker } from "@/lib/api";
 import { fmtClock } from "@/lib/format";
 import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
@@ -277,9 +277,9 @@ function Summary({ call, meta }: { call: Call; meta: Meta | null }) {
         ? null
         : "Итога пока нет. Нажмите «Обновить итог».";
   return (
-    <CardInset aria-label="Итог звонка" className="mt-150">
+    <CardInset aria-label="Итог звонка" className="border-field mt-200 gap-150 rounded-400 bg-selected-mesh p-300 bp-200:p-300">
       <div className="flex items-center justify-between gap-100">
-        <h2 className="text-title-s text-text">Итог звонка</h2>
+        <h2 className="flex items-center gap-100 text-title-s text-text"><Sparkles aria-hidden="true" className="size-250 text-accent-text" />Итог звонка</h2>
         {hadTalk && meta?.gemini_key && (
           <IconButton label="Обновить итог" icon={<RefreshCw />} size="s" loading={busy} onClick={async () => {
             setBusy(true);
@@ -287,7 +287,7 @@ function Summary({ call, meta }: { call: Call; meta: Meta | null }) {
           }} />
         )}
       </div>
-      <div className="flex flex-col gap-100 text-body-m text-text">
+      <div className="flex flex-col gap-100 text-body-l text-text marker:text-accent-text *:marker:text-accent-text">
         {call.summary ? renderMarkdown(call.summary) : placeholder ? <p className="text-text-muted">{placeholder}</p> : <p className="text-text-muted">Подвожу итог разговора…</p>}
       </div>
     </CardInset>
