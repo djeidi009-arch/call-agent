@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Bot, Lightbulb, Loader2, PanelRight, PhoneOff, RefreshCw, RotateCcw, Sparkles, Trash2, Volume2, VolumeX, Zap } from "lucide-react";
+import { ArrowUp, Bot, FileText, Paperclip, X, Lightbulb, Loader2, PanelRight, PhoneOff, RefreshCw, RotateCcw, Sparkles, Trash2, Volume2, VolumeX, Zap } from "lucide-react";
 import { api, isActive, LANG, post, type Call, type Hint, type Line, type Meta, type Speaker } from "@/lib/api";
 import { fmtClock } from "@/lib/format";
 import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
@@ -315,14 +315,19 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
   const [sending, setSending] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const live = call.status === "live";
+  // Prototype only for now: the backend does not read attachments yet.
+  const canAttach = Boolean(import.meta.env.VITE_PROTOTYPE);
+  const [files, setFiles] = useState<File[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
 
   const send = async () => {
     const t = text.trim();
-    if (!t) return;
+    if (!t && files.length === 0) return;
     setSending("hint"); setErr(null);
     try {
-      await post(`/api/calls/${call.id}/hint`, { text: t, now, target: call.mode === "dialog" ? target : "caller" });
-      setText("");
+      const withFiles = files.length ? `${t || "Учти файлы"} (файлы: ${files.map((f) => f.name).join(", ")})` : t;
+      await post(`/api/calls/${call.id}/hint`, { text: withFiles, now, target: call.mode === "dialog" ? target : "caller" });
+      setText(""); setFiles([]);
     } catch (e) { setErr((e as Error).message); } finally { setSending(null); }
   };
   const act = async (key: string) => {
@@ -339,17 +344,38 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
           </Button>
         ))}
       </div>
+      {files.length > 0 && (
+        <ul aria-label="Прикреплённые файлы" className="flex flex-wrap gap-100">
+          {files.map((f, i) => (
+            <li key={`${f.name}${i}`} className="flex max-w-overlay-200 items-center gap-100 rounded-200 bg-accent-subtle py-050 pr-050 pl-150 text-body-s text-accent-text">
+              <FileText aria-hidden="true" className="size-200 shrink-0" />
+              <span className="truncate">{f.name}</span>
+              <IconButton label={`Убрать файл ${f.name}`} icon={<X />} variant="ghost" size="s" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} />
+            </li>
+          ))}
+        </ul>
+      )}
       <form onSubmit={(e) => { e.preventDefault(); send(); }} className="relative">
+        {canAttach && (
+          <>
+            <input
+              ref={picker} type="file" multiple hidden aria-label="Файлы для агента"
+              accept=".pdf,.txt,.md,.doc,.docx,.png,.jpg,.jpeg"
+              onChange={(e) => { setFiles((x) => [...x, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }}
+            />
+            <IconButton type="button" variant="ghost" size="s" label="Прикрепить файл" icon={<Paperclip />} onClick={() => picker.current?.click()} className="absolute bottom-100 left-100 text-text-muted" />
+          </>
+        )}
         <Textarea
           rows={1} maxRows={5} value={text} aria-label="Подсказка агенту"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
           placeholder="Подсказка агенту по-русски…"
-          className="border-field rounded-300 bg-island py-150 pr-600"
+          className={cn("border-field rounded-300 bg-island py-150 pr-600", canAttach && "pl-600")}
         />
         <IconButton
           type="submit" variant="ghost" size="s" label="Отправить подсказку" icon={<ArrowUp />}
-          loading={sending === "hint"} disabled={!text.trim() || sending !== null}
+          loading={sending === "hint"} disabled={(!text.trim() && files.length === 0) || sending !== null}
           className="absolute right-100 bottom-100 text-text-muted"
         />
       </form>
