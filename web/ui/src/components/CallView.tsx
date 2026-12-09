@@ -273,22 +273,18 @@ function fileSize(n: number) {
   return n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} КБ` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} МБ`;
 }
 
-/** Файл в разговоре: градиентная «страница» с расширением, под ней ещё две, как стопка. */
+/** Файл в разговоре: пастельная «страница» с расширением и загнутым углом, за ней вторая, наклонённая. */
 function DocCard({ file }: { file: { name: string; size: number } }) {
   return (
-    <div className="flex max-w-overlay-100 flex-col items-center gap-100 text-center">
-      <div className="relative h-800 w-600">
-        <span aria-hidden="true" className="absolute -top-050 -left-100 size-full rounded-300 bg-info-subtle" />
-        <span aria-hidden="true" className="absolute -top-050 -left-050 size-full rounded-300 border-mark bg-island" />
-        <span className="bg-cta absolute inset-0 flex items-center justify-center rounded-300 text-label-m font-600 text-on-primary shadow-100">
-          {fileExt(file.name)}
-        </span>
-        <span aria-hidden="true" className="border-field absolute -right-100 -bottom-100 flex size-300 items-center justify-center rounded-full bg-island text-accent-text">
-          <Download className="size-200" />
-        </span>
-      </div>
-      <p className="max-w-full truncate text-caption text-text" title={file.name}>{file.name}</p>
-      <p className="text-caption text-text-subtle">{fileSize(file.size)}</p>
+    <div role="img" aria-label={`${file.name}, ${fileSize(file.size)}`} title={`${file.name} · ${fileSize(file.size)}`} className="relative size-800">
+      <span aria-hidden="true" className="bg-doc-back absolute inset-0 -translate-x-150 -translate-y-100 -rotate-8 rounded-300 opacity-80" />
+      <span className="bg-doc absolute inset-0 flex items-end rounded-300 p-150 text-label-m font-600 text-on-primary">
+        <span className="opacity-70">{fileExt(file.name)}</span>
+      </span>
+      <span aria-hidden="true" className="bg-doc-fold absolute top-0 right-0 size-250" />
+      <span aria-hidden="true" className="border-field absolute -bottom-100 -left-100 flex size-300 items-center justify-center rounded-full bg-island text-accent-text">
+        <Download className="size-200" />
+      </span>
     </div>
   );
 }
@@ -296,12 +292,11 @@ function DocCard({ file }: { file: { name: string; size: number } }) {
 function HintRow({ hint }: { hint: Hint }) {
   const action = hint.kind === "action";
   const who = hint.target === "callee" ? "компании" : "агенту";
-  const time = new Date(hint.ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   if (hint.files?.length) {
     return (
       <div className="flex animate-enter flex-col items-end gap-100 py-100">
-        <p className="text-caption text-text-subtle">Вы · {time}</p>
-        <ul aria-label="Файлы для агента" className="flex flex-wrap justify-end gap-300 pr-100">
+        <p className="text-caption text-text-subtle">Вы</p>
+        <ul aria-label="Файлы для агента" className="flex flex-wrap justify-end gap-400 pr-150 pb-100">
           {hint.files.map((f, i) => <li key={`${f.name}${i}`}><DocCard file={f} /></li>)}
         </ul>
         <p className="max-w-overlay-400 rounded-300 bg-info-subtle px-200 py-100 text-body-l text-text">{hint.text}</p>

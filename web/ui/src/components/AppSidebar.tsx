@@ -87,8 +87,8 @@ export function AppSidebar({
       <SidebarFooter className="gap-100 px-150">
         <p className="text-label-s text-text-subtle">Система</p>
         <div className="flex flex-wrap gap-050">
-          <Badge tone={meta?.telephony ? "success" : "warning"}>{meta?.telephony ? "Телефония подключена" : "Телефония не настроена"}</Badge>
-          <Badge tone={meta?.gemini_key ? "success" : "warning"}>{meta?.gemini_key ? "Перевод работает" : "Нет GOOGLE_API_KEY"}</Badge>
+          <Badge tone={meta?.telephony ? "success" : "warning"}>{meta?.telephony ? "Телефония" : "Телефония не настроена"}</Badge>
+          <Badge tone={meta?.gemini_key ? "success" : "warning"}>{meta?.gemini_key ? "Перевод" : "Нет GOOGLE_API_KEY"}</Badge>
         </div>
       </SidebarFooter>
     </Sidebar>
