@@ -62,9 +62,9 @@ export default function App() {
       >
         Перейти к содержимому
       </a>
-      <div className="h-dvh bg-canvas p-150">
+      <div className="h-dvh bg-wash p-200">
         {/* One white surface; blocks are separated by hairlines, not by separate cards. */}
-        <div className="flex h-full min-w-0 overflow-hidden rounded-400 bg-island">
+        <div className="flex h-full min-w-0 overflow-hidden rounded-400 bg-island shadow-100">
           <AppSidebar
             meta={meta} filter={filter} counts={counts}
             onFilter={(f) => { setFilter(f); setSettingsOpen(false); }}

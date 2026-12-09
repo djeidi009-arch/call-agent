@@ -234,7 +234,7 @@ function Bubble({ line, lang, fresh, pause, ended }: { line: Line; lang: string;
   return (
     <div className={cn("flex animate-enter", mine ? "justify-end" : "justify-start")}>
       {/* Agent on the right, the other side on the left; the time sits in the bubble's bottom-right corner, as in Telegram. */}
-      <div className={cn("flex max-w-overlay-400 min-w-0 flex-col gap-050 rounded-300 px-200 py-100", mine ? "rounded-br-100 bg-info-subtle" : "rounded-bl-100 bg-canvas")}>
+      <div className={cn("flex max-w-overlay-400 min-w-0 flex-col gap-050 rounded-300 px-200 py-100", mine ? "bg-info-subtle" : "bg-canvas")}>
         <p className={cn("text-body-l text-text", fresh && "animate-fade-in")}>
           {line.translation ?? (ended ? <span className="text-text-muted">Без перевода</span> : <span className="text-text-subtle">Перевожу…</span>)}
         </p>

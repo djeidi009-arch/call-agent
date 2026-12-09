@@ -2,58 +2,61 @@
    stock green accent and ink primary. Rules kept: one blue accent, no green, red/amber only for
    problems, neutral icons and logo. Light and dark themes (data-theme on <html>, set by lib/theme.ts). */
 :root[data-theme="light"] {
-  --mesh-a: #BFD4FF; --mesh-b: #F5C2E7; --mesh-c: #FFE3C7; --mesh-base: #F4F6FF;
-  --field-border: #D3DAE3;
-  --iv-color-canvas: #F1F4F8;
-  --iv-color-sunken: #E5EAF0;
-  --iv-color-hover: #F6F8FB;
-  --iv-color-divider: #E5EAF0;
-  --iv-color-text: #111827;
-  --iv-color-text-muted: #5B6472;
-  --iv-color-text-subtle: #768091;
+  --mesh-a: #D2E2FF; --mesh-b: #E8DEFF; --mesh-c: #FBD3EA; --mesh-base: #FFFFFF;
+  --field-border: #E2E4EE;
+  --iv-color-canvas: #F3F4FA;
+  --iv-color-sunken: #ECEEF6;
+  --iv-color-hover: #F6F6FC;
+  --iv-color-divider: #ECEDF4;
+  --iv-color-text: #15151F;
+  --iv-color-text-muted: #636679;
+  --iv-color-text-subtle: #8A8DA0;
 
-  --iv-color-primary: #138DFC;
-  --iv-color-primary-hover: #0D74E8;
+  --iv-color-primary: #7C5CE6;
+  --iv-color-primary-hover: #6A49D4;
   --iv-color-on-primary: #FFFFFF;
-  --iv-color-accent: #138DFC;
-  --iv-color-accent-hover: #0D74E8;
+  --iv-color-accent: #7C5CE6;
+  --iv-color-accent-hover: #6A49D4;
   --iv-color-on-accent: #FFFFFF;
-  --iv-color-accent-text: #0D74E8;
-  --iv-color-accent-subtle: #D8F1FF;
+  --iv-color-accent-text: #6A49D4;
+  --iv-color-accent-subtle: #ECE8FF;
 
   /* "everything is fine" reads in the brand blue, not green */
-  --iv-color-success: #125DBB;
-  --iv-color-success-subtle: #D8F1FF;
-  --iv-color-info: #125DBB;
-  --iv-color-info-subtle: #EEF9FF;
-  --iv-color-chart-1: #138DFC;
+  --iv-color-success: #5A3FC0;
+  --iv-color-success-subtle: #ECE8FF;
+  --iv-color-info: #5A3FC0;
+  --iv-color-info-subtle: #F1EEFF;
+  --iv-color-chart-1: #7C5CE6;
 }
 
 /* Dark theme: same blue accent, dark Iminovart surfaces. */
 :root[data-theme="dark"] {
-  --mesh-a: #24427A; --mesh-b: #5A2F58; --mesh-c: #5B3F26; --mesh-base: #20252F;
+  --mesh-a: #243F7A; --mesh-b: #3D2F78; --mesh-c: #6A2F5C; --mesh-base: #20202C;
   --field-border: #3A404B;
 
-  --iv-color-primary: #138DFC;
-  --iv-color-primary-hover: #3AA3FF;
+  --iv-color-primary: #8B6CF0;
+  --iv-color-primary-hover: #A088F5;
   --iv-color-on-primary: #FFFFFF;
-  --iv-color-accent: #138DFC;
-  --iv-color-accent-hover: #3AA3FF;
+  --iv-color-accent: #8B6CF0;
+  --iv-color-accent-hover: #A088F5;
   --iv-color-on-accent: #FFFFFF;
-  --iv-color-accent-text: #6CBBFF;
-  --iv-color-accent-subtle: #12304F;
-  --iv-color-success: #8CCBFF;
-  --iv-color-success-subtle: #12304F;
-  --iv-color-chart-1: #138DFC;
+  --iv-color-accent-text: #B6A3FA;
+  --iv-color-accent-subtle: #2A2250;
+  --iv-color-success: #B6A3FA;
+  --iv-color-success-subtle: #2A2250;
+  --iv-color-chart-1: #8B6CF0;
 }
 
 /* Selected item (sidebar entry, call row): Paper-style static mesh, soft blurred blue / pink / peach
    spots on a pale base. Chosen by Nikita on the canvas (variant 2). */
 @utility bg-selected-mesh {
   background:
-    radial-gradient(40% 120% at 10% 20%, var(--mesh-a) 0%, transparent 100%),
-    radial-gradient(40% 120% at 60% 90%, var(--mesh-b) 0%, transparent 100%),
-    radial-gradient(40% 120% at 95% 15%, var(--mesh-c) 0%, transparent 100%),
+    radial-gradient(2px 2px at 14% 30%, #fff 0, transparent 100%),
+    radial-gradient(2px 2px at 22% 72%, #fff 0, transparent 100%),
+    radial-gradient(2px 2px at 78% 24%, #fff 0, transparent 100%),
+    radial-gradient(2px 2px at 91% 68%, #fff 0, transparent 100%),
+    radial-gradient(26% 150% at 0% 40%, var(--mesh-a) 0%, var(--mesh-b) 55%, transparent 100%),
+    radial-gradient(30% 150% at 100% 60%, var(--mesh-c) 0%, var(--mesh-a) 85%, transparent 100%),
     var(--mesh-base);
 }
 
@@ -64,7 +67,7 @@
 
 /* Primary button: the only place the brand gradient is used on a control. */
 @utility bg-cta {
-  background: linear-gradient(135deg, #3AA3FF 0%, #138DFC 50%, #0D74E8 100%);
+  background: linear-gradient(135deg, #A68BFF 0%, #7C5CE6 55%, #5E3FD0 100%);
 }
 
 /* Type scale: three sizes only. 12 small, 16 body and controls, 20 headings (Nikita, 2026-12-09). */
@@ -84,4 +87,21 @@
   --iv-text-heading-s-size: 20px;
   --iv-text-heading-m-size: 20px;
   --iv-text-heading-l-size: 20px;
+}
+
+/* Page wash behind the white surface, as in the Dialin reference: pale lavender, pink and blue glow. */
+@utility bg-wash {
+  background:
+    radial-gradient(55% 45% at 72% 0%, #F1E4FA 0%, transparent 100%),
+    radial-gradient(45% 45% at 0% 100%, #E4ECFB 0%, transparent 100%),
+    radial-gradient(40% 40% at 100% 100%, #F6E6F2 0%, transparent 100%),
+    #F6F7FC;
+}
+:root[data-theme="dark"] .bg-wash { background: #101018; }
+
+/* Rounder corners than stock Iminovart (reference: soft 16 / 24 / 32). */
+:root[data-theme] {
+  --iv-radius-200: 16px;
+  --iv-radius-300: 24px;
+  --iv-radius-400: 32px;
 }
