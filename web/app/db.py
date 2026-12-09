@@ -38,6 +38,15 @@ CREATE TABLE IF NOT EXISTS hints (
     text TEXT NOT NULL,
     ts REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS docs (
+    id TEXT PRIMARY KEY,
+    call_id TEXT,
+    name TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    truncated INTEGER NOT NULL DEFAULT 0,
+    created_at REAL NOT NULL
+);
 CREATE INDEX IF NOT EXISTS lines_call ON lines(call_id, id);
 """
 
@@ -52,6 +61,10 @@ class DB:
         self._lock = threading.Lock()
         with self._lock:
             self._conn.executescript(SCHEMA)
+            cols = [r["name"] for r in self._conn.execute("PRAGMA table_info(hints)").fetchall()]
+            if "files" not in cols:
+                self._conn.execute("ALTER TABLE hints ADD COLUMN files TEXT")
+                self._conn.commit()
 
     def _exec(self, sql: str, args: tuple = ()) -> sqlite3.Cursor:
         with self._lock:
@@ -104,6 +117,7 @@ class DB:
     def delete_call(self, call_id: str) -> None:
         self._exec("DELETE FROM lines WHERE call_id = ?", (call_id,))
         self._exec("DELETE FROM hints WHERE call_id = ?", (call_id,))
+        self._exec("DELETE FROM docs WHERE call_id = ?", (call_id,))
         self._exec("DELETE FROM calls WHERE id = ?", (call_id,))
 
     # lines
@@ -123,14 +137,41 @@ class DB:
         return self._all("SELECT * FROM lines WHERE call_id = ? ORDER BY id", (call_id,))
 
     # hints
-    def add_hint(self, call_id: str, target: str, kind: str, text: str) -> dict:
+    def add_hint(self, call_id: str, target: str, kind: str, text: str, files: list[dict] | None = None) -> dict:
         ts = time.time()
         cur = self._exec(
-            "INSERT INTO hints (call_id, target, kind, text, ts) VALUES (?, ?, ?, ?, ?)",
-            (call_id, target, kind, text, ts),
+            "INSERT INTO hints (call_id, target, kind, text, ts, files) VALUES (?, ?, ?, ?, ?, ?)",
+            (call_id, target, kind, text, ts, json.dumps(files, ensure_ascii=False) if files else None),
         )
-        return {"id": cur.lastrowid, "call_id": call_id, "target": target,
-                "kind": kind, "text": text, "ts": ts}
+        h = {"id": cur.lastrowid, "call_id": call_id, "target": target,
+             "kind": kind, "text": text, "ts": ts}
+        if files:
+            h["files"] = files
+        return h
 
     def hints(self, call_id: str) -> list[dict]:
-        return self._all("SELECT * FROM hints WHERE call_id = ? ORDER BY id", (call_id,))
+        rows = self._all("SELECT * FROM hints WHERE call_id = ? ORDER BY id", (call_id,))
+        for r in rows:
+            f = r.pop("files", None)
+            if f:
+                r["files"] = json.loads(f)
+        return rows
+
+    # documents attached to calls
+    def add_doc(self, name: str, size: int, text: str, truncated: bool) -> dict:
+        doc_id = uuid.uuid4().hex[:12]
+        self._exec(
+            "INSERT INTO docs (id, call_id, name, size, text, truncated, created_at) VALUES (?, NULL, ?, ?, ?, ?, ?)",
+            (doc_id, name, size, text, int(truncated), time.time()),
+        )
+        return {"id": doc_id, "name": name, "size": size, "chars": len(text), "truncated": truncated}
+
+    def take_docs(self, doc_ids: list[str], call_id: str) -> list[dict]:
+        """Docs by id, bound to the call; unknown ids are skipped."""
+        out = []
+        for doc_id in doc_ids[:10]:
+            rows = self._all("SELECT * FROM docs WHERE id = ?", (doc_id,))
+            if rows:
+                self._exec("UPDATE docs SET call_id = ? WHERE id = ?", (call_id, doc_id))
+                out.append(rows[0])
+        return out

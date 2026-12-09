@@ -66,4 +66,14 @@ export async function api<T = unknown>(path: string, opts: RequestInit = {}): Pr
 export const post = <T = unknown>(path: string, body?: unknown) =>
   api<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
+/** Загружает документ, сервер достаёт из него текст; id потом идёт в новый звонок или в подсказку. */
+export async function uploadFile(file: File): Promise<{ id: string; name: string; size: number }> {
+  const form = new FormData();
+  form.append("file", file);
+  const r = await fetch("/api/uploads", { method: "POST", body: form });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`${file.name}: ${(data as { detail?: string }).detail || `ошибка ${r.status}`}`);
+  return data as { id: string; name: string; size: number };
+}
+
 export const wsUrl = (q = "") => `${location.origin.replace(/^http/, "ws")}/ws${q}`;

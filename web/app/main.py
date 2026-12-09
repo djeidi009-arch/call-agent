@@ -10,11 +10,12 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, Header, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, File, Header, HTTPException, UploadFile, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from . import docs as docslib
 from . import telephony
 from .db import ACTIVE, DB
 from .llm import Translator
@@ -93,11 +94,13 @@ class CallIn(BaseModel):
     callee_voice: str = "Kore"
     callee_persona: str = ""
     phone_number: str = ""
+    doc_ids: list[str] = []  # ids from /api/uploads: documents the agent may use
     title: str = ""  # human-readable heading built by the UI, e.g. «Звоним в клинику Винмек записаться к врачу»
 
 
 class HintIn(BaseModel):
-    text: str = Field(..., min_length=1)
+    text: str = ""
+    doc_ids: list[str] = []
     target: Literal["caller", "callee"] = "caller"
     now: bool = False
 
@@ -144,6 +147,7 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
             "voices": VOICES,
             "languages": {"vi": "Вьетнамский", "en": "Английский"},
             "quick_actions": QUICK_ACTIONS,
+            "doc_formats": docslib.SUPPORTED,
             "gemini_key": app.state.tr.enabled,
             "telephony": telephony.configured(),
             "livekit_url": LIVEKIT_PUBLIC_URL,
@@ -152,6 +156,17 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
     @app.get("/api/calls")
     def list_calls() -> list[dict]:
         return app.state.db.list_calls()
+
+    @app.post("/api/uploads")
+    async def upload(file: UploadFile = File(...)) -> dict:
+        """Read a document into text; the id then goes into a new call (doc_ids) or a hint."""
+        data = await file.read(docslib.MAX_UPLOAD_BYTES + 1)
+        name = (file.filename or "файл").strip()[:120]
+        try:
+            text, truncated = await docslib.extract_text(name, data, app.state.tr)
+        except docslib.UnsupportedFile as e:
+            raise HTTPException(400, str(e)) from e
+        return app.state.db.add_doc(name, len(data), text, truncated)
 
     @app.post("/api/calls")
     async def create_call(body: CallIn) -> dict:
@@ -169,13 +184,26 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
         params = body.model_dump()
         title = body.title.strip()[:90] or body.company or body.goal[:60]
         call = app.state.db.create_call(body.mode, body.language, title, params)
+        attached = app.state.db.take_docs(body.doc_ids, call["id"])
+        if attached:
+            app.state.db.add_hint(
+                call["id"], "caller", "hint", "Документы для звонка",
+                [{"name": d["name"], "size": d["size"]} for d in attached],
+            )
+        agent_context = body.context
+        if attached:
+            agent_context = (
+                (body.context.strip() + "\n\n" if body.context.strip() else "")
+                + "Reference documents from the caller (use them to answer; never read them out in full):\n"
+                + docslib.render_for_agent(attached)
+            )
         common = {
             "call_id": call["id"], "mode": body.mode, "language": body.language,
             "company": body.company, "caller_name": body.caller_name,
         }
         agents = [{
             **common, "role": "caller", "voice": body.caller_voice,
-            "goal": body.goal, "context": body.context, "phone_number": body.phone_number,
+            "goal": body.goal, "context": agent_context, "phone_number": body.phone_number,
         }]
         if body.mode == "phone":
             agents[0]["sip_trunk_id"] = trunk_id
@@ -214,9 +242,17 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
         call = get_call_or_404(call_id)
         if call["status"] not in ACTIVE:
             raise HTTPException(409, "Звонок уже завершён")
-        h = app.state.db.add_hint(call_id, body.target, "hint", body.text)
+        attached = app.state.db.take_docs(body.doc_ids, call_id)
+        text = body.text.strip()
+        if not text and not attached:
+            raise HTTPException(422, "Нужен текст или файл")
+        files = [{"name": d["name"], "size": d["size"]} for d in attached] or None
+        h = app.state.db.add_hint(call_id, body.target, "hint", text or "Документы для звонка", files)
+        agent_text = text or "Use the attached documents from now on."
+        if attached:
+            agent_text += "\n\nAttached documents (reference, do not read out in full):\n" + docslib.render_for_agent(attached)
         await app.state.rooms.control(
-            call_id, {"type": "hint", "target": body.target, "text": body.text, "now": body.now}
+            call_id, {"type": "hint", "target": body.target, "text": agent_text, "now": body.now}
         )
         await app.state.hub.publish(call_id, {"type": "hint", "hint": h})
         return h

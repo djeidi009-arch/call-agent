@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, FileText, Paperclip, PhoneOutgoing, X } from "lucide-react";
-import { post, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
+import { post, uploadFile, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
 import { callTitle } from "@/lib/call-title";
 import { ROW } from "@/lib/form-row";
 import { useSettings } from "@/lib/settings";
@@ -40,8 +40,6 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
 }) {
   const settings = useSettings();
   const [busy, setBusy] = useState(false);
-  // Прототип: бэкенд пока не читает приложенные документы.
-  const canAttach = Boolean(import.meta.env.VITE_PROTOTYPE);
   const [files, setFiles] = useState<File[]>([]);
   const picker = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -88,7 +86,8 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
     }
     setBusy(true); setErr(null);
     try {
-      const call = await post<Call>("/api/calls", { ...form, ...settings, mode, title: callTitle(form.company ?? "", form.goal ?? "", ""), files: files.map((f) => ({ name: f.name, size: f.size })) });
+      const docIds = (await Promise.all(files.map(uploadFile))).map((d) => d.id);
+      const call = await post<Call>("/api/calls", { ...form, ...settings, mode, title: callTitle(form.company ?? "", form.goal ?? "", ""), doc_ids: docIds });
       localStorage.removeItem(STORE);
       onStarted(call);
     } catch (e) {
@@ -156,12 +155,12 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
             <Textarea className={FIELD} name="context" rows={2} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03, удобно после 14:00" />
           </FormField>
 
-          {canAttach && (
+          {(
             <FormField label="Документы" className={ROW}>
               <div className="flex flex-col items-start gap-100">
                 <input
                   ref={picker} type="file" multiple hidden aria-label="Документы для агента"
-                  accept=".pdf,.txt,.md,.doc,.docx,.png,.jpg,.jpeg"
+                  accept=".pdf,.txt,.md,.csv,.docx,.png,.jpg,.jpeg,.webp"
                   onChange={(e) => { setFiles((x) => [...x, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }}
                 />
                 {files.length > 0 && (

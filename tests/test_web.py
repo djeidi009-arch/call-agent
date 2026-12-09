@@ -41,6 +41,9 @@ class FakeTranslator:
     async def translate(self, text, lang, context=None):
         return f"RU:{text}"
 
+    async def read_image(self, data, mime):
+        return ""
+
     async def summarize(self, goal, transcript, names):
         return "**Итог**: ok"
 
@@ -217,3 +220,60 @@ def test_telephony_reads_saved_settings(tmp_path, monkeypatch):
     assert telephony.configured(s) and s["address"].startswith("a.pstn") and s["transport"] == "udp"
     monkeypatch.setenv("SIP_CALLER_NUMBER", "+8411")
     assert telephony.settings()["number"] == "+8411"
+
+
+def make_docx(text: str) -> bytes:
+    import io
+    import zipfile
+
+    xml = (
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'
+        f"<w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:body></w:document>"
+    )
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("word/document.xml", xml)
+    return buf.getvalue()
+
+
+def upload(client, name, data):
+    return client.post("/api/uploads", files={"file": (name, data)})
+
+
+def test_upload_text_and_docx(env):
+    client, _ = env
+    r = upload(client, "prices.txt", "Стрижка 200 000 VND".encode())
+    assert r.status_code == 200
+    assert r.json()["name"] == "prices.txt" and r.json()["chars"] == len("Стрижка 200 000 VND")
+    r = upload(client, "menu.docx", make_docx("Массаж 60 минут: 500 000"))
+    assert r.status_code == 200 and r.json()["chars"] > 10
+
+
+def test_upload_rejects_unknown_format_and_empty(env):
+    client, _ = env
+    assert upload(client, "a.exe", b"MZ").status_code == 400
+    assert upload(client, "empty.txt", b"   ").status_code == 400
+    assert upload(client, "pic.png", b"x" * 10).status_code == 400  # Gemini read nothing
+
+
+def test_docs_reach_agent_context_and_transcript(env):
+    client, rooms = env
+    doc = upload(client, "prices.txt", "Стрижка 200 000 VND".encode()).json()
+    call = new_call(client, context="Квартира 1205", doc_ids=[doc["id"]])
+    (_, agents), = rooms.started
+    ctx = agents[0]["context"]
+    assert "Квартира 1205" in ctx and "Стрижка 200 000 VND" in ctx and "prices.txt" in ctx
+    hints = client.get(f"/api/calls/{call['id']}").json()["hints"]
+    assert hints[0]["files"] == [{"name": "prices.txt", "size": doc["size"]}]
+
+
+def test_hint_with_document(env):
+    client, rooms = env
+    cid = new_call(client)["id"]
+    client.post(f"/internal/calls/{cid}/events", headers=H, json={"type": "status", "role": "caller", "status": "live"})
+    doc = upload(client, "price.md", "Кофе 50 000".encode()).json()
+    r = client.post(f"/api/calls/{cid}/hint", json={"text": "", "doc_ids": [doc["id"]]})
+    assert r.status_code == 200 and r.json()["files"][0]["name"] == "price.md"
+    (_, msg), = rooms.controls
+    assert "Кофе 50 000" in msg["text"]
+    assert client.post(f"/api/calls/{cid}/hint", json={"text": ""}).status_code == 422
