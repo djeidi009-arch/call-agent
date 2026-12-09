@@ -66,6 +66,11 @@
 
 
 /* Hairline around white secondary buttons and fields. */
+/* Round violet outline for place icons. */
+@utility border-mark {
+  border: 1px solid color-mix(in srgb, var(--iv-color-accent) 45%, transparent);
+}
+
 @utility border-field {
   border: 1px solid var(--field-border);
 }

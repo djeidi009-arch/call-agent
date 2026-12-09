@@ -269,7 +269,7 @@ function HintRow({ hint }: { hint: Hint }) {
   const who = hint.target === "callee" ? "компании" : "агенту";
   return (
     <div className="flex justify-center">
-      <span className="inline-flex max-w-full items-center gap-100 rounded-full bg-sunken px-150 py-050 text-body-s text-text-muted">
+      <span className="inline-flex max-w-full items-center gap-100 rounded-300 bg-sunken px-150 py-050 text-body-s text-text-muted">
         {action ? <Zap aria-hidden="true" className="size-200 shrink-0" /> : <Lightbulb aria-hidden="true" className="size-200 shrink-0" />}
         <span className="truncate"><span className="text-label-s text-text">{action ? "Команда" : "Подсказка"} {who}:</span> {hint.text}</span>
       </span>
@@ -339,7 +339,7 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
     <section aria-label="Подсказка агенту" className="flex shrink-0 flex-col gap-150 border-t border-divider p-200 bp-200:px-300">
       <div role="group" aria-label="Быстрые команды агенту" className="flex flex-wrap gap-100">
         {meta && Object.entries(meta.quick_actions).map(([key, label]) => (
-          <Button key={key} variant="secondary" size="s" loading={sending === key} disabled={sending !== null && sending !== key} onClick={() => act(key)} className="border-field rounded-full bg-island">
+          <Button key={key} variant="secondary" size="s" loading={sending === key} disabled={sending !== null && sending !== key} onClick={() => act(key)} className="border-field rounded-300 bg-island">
             {label}
           </Button>
         ))}

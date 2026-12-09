@@ -58,7 +58,7 @@ export function AppSidebar({
           icon={theme === "dark" ? <Sun /> : <Moon />} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
         />
       </SidebarHeader>
-      <Button variant="secondary" iconStart={<Plus />} onClick={onNew} className="border-field w-full rounded-full bg-island">Новый звонок</Button>
+      <Button variant="secondary" iconStart={<Plus />} onClick={onNew} className="border-field w-full rounded-300 bg-island">Новый звонок</Button>
       <SidebarContent>
         <SidebarGroup title="Звонки">
           {FILTERS.map((f) => (

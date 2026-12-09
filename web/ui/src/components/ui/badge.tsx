@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 // Варианта accent нет: акцент на статусе невозможен по типу (DESIGN.md, Colors).
 
 export const badgeVariants = cva(
-  "inline-flex h-300 max-w-full shrink-0 items-center gap-050 rounded-full px-100 text-label-s whitespace-nowrap",
+  "inline-flex h-300 max-w-full shrink-0 items-center gap-050 rounded-200 px-100 text-label-s whitespace-nowrap",
   {
     variants: {
       tone: {

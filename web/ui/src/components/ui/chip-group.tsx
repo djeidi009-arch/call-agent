@@ -20,7 +20,7 @@ export type ChipSize = "s" | "m";
  */
 export const chipVariants = cva(
   [
-    "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-050 rounded-full bg-sunken text-label-m whitespace-nowrap text-text",
+    "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-050 rounded-300 bg-sunken text-label-m whitespace-nowrap text-text",
     "transition-all duration-300 ease-400 disabled:cursor-not-allowed disabled:opacity-40",
     "not-disabled:hover:bg-linear-to-r not-disabled:hover:from-text/8 not-disabled:hover:to-text/8",
   ],

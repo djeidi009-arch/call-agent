@@ -54,7 +54,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
       ref={setRef}
       rows={rows}
       className={cn(
-        "block w-full min-w-0 resize-none rounded-200 bg-canvas px-200 py-100 text-body-l text-text bp-200:text-body-m",
+        "block w-full min-w-0 resize-none rounded-300 bg-canvas px-200 py-100 text-body-l text-text bp-200:text-body-m",
         "transition duration-200 ease-100 placeholder:text-text-subtle hover:bg-sunken",
         "focus:bg-island focus:outline-2 focus:outline-offset-2 focus:outline-accent-text",
         // Мягкое кольцо фокуса (#15) — как у Input.

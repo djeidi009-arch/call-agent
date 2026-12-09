@@ -28,9 +28,9 @@ export const buttonVariants = cva(
       },
       size: {
         // На мобилке (до bp-200) S отрисовывается как M.
-        s: "h-500 gap-100 rounded-200 px-200 text-label-m bp-200:h-400 bp-200:gap-050 bp-200:rounded-100 bp-200:px-150",
-        m: "h-500 gap-100 rounded-200 px-200 text-label-m",
-        l: "h-550 gap-100 rounded-200 px-250 text-label-l font-600",
+        s: "h-500 gap-100 rounded-300 px-200 text-label-m bp-200:h-400 bp-200:gap-050 bp-200:rounded-300 bp-200:px-150",
+        m: "h-500 gap-100 rounded-300 px-200 text-label-m",
+        l: "h-550 gap-100 rounded-300 px-250 text-label-l font-600",
       },
     },
     compoundVariants: [

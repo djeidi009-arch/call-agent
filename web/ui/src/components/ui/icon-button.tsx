@@ -30,9 +30,9 @@ export const iconButtonVariants = cva(
       },
       size: {
         // На мобилке (до bp-200) S отрисовывается как M.
-        s: "size-500 rounded-200 bp-200:size-400 bp-200:rounded-100",
-        m: "size-500 rounded-200",
-        l: "size-550 rounded-200",
+        s: "size-500 rounded-300 bp-200:size-400 bp-200:rounded-300",
+        m: "size-500 rounded-300",
+        l: "size-550 rounded-300",
       },
     },
     compoundVariants: [

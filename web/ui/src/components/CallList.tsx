@@ -17,7 +17,7 @@ import { SidebarTrigger } from "./ui/sidebar";
 function PlaceMark({ title }: { title: string }) {
   const Icon = placeIcon(title);
   return (
-    <span aria-hidden="true" className="inline-flex aspect-square h-full min-h-500 shrink-0 items-center justify-center self-stretch text-accent-text">
+    <span aria-hidden="true" className="border-mark inline-flex aspect-square h-full min-h-500 shrink-0 items-center justify-center self-stretch rounded-full text-accent-text">
       {Icon ? <Icon className="size-300" /> : <span className="text-label-m">{placeInitial(title)}</span>}
     </span>
   );
