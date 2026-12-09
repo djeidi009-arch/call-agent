@@ -5,6 +5,7 @@ import { fmtClock } from "@/lib/format";
 import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { BackButton } from "./BackButton";
+import { Orb } from "./Orb";
 import { renderMarkdown } from "./markdown";
 import { StatusBadge } from "./StatusBadge";
 import { Alert } from "./ui/alert";
@@ -62,7 +63,10 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col">
             <header className="flex shrink-0 flex-col gap-100 border-b border-divider px-200 py-200 bp-200:px-300">
-              <h1 className="truncate text-title-l text-text">{call.title}</h1>
+              <div className="flex min-w-0 items-center gap-150">
+                {active && <Orb agent={agent} />}
+                <h1 className="truncate text-title-l text-text">{call.title}</h1>
+              </div>
               <div className="flex flex-wrap items-center justify-between gap-100">
                 <p className="flex min-w-0 items-center gap-100 text-body-s text-text-muted">
                   <StatusBadge status={call.status} /><span className="truncate tabular-nums">{meta2}</span>
@@ -166,6 +170,9 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
 }) {
   const box = useRef<HTMLElement>(null);
   const stick = useRef(true);
+  // Replies already in the call when it opens rise in one after another; live ones just appear.
+  const initial = useRef(true);
+  useEffect(() => { const t = setTimeout(() => { initial.current = false; }, 1500); return () => clearTimeout(t); }, []);
   const items: Item[] = [
     ...call.lines.map((v) => ({ kind: "line" as const, ts: v.ts, v })),
     ...call.hints.map((v) => ({ kind: "hint" as const, ts: v.ts, v })),
@@ -200,18 +207,18 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
       <p className="text-center text-caption text-text-subtle">Начало звонка, {started}</p>
 
       {items.length === 0 && active && (
-        <p className="py-300 text-center text-body-m text-text-muted">
+        <p className="shiny-text py-300 text-center text-body-m">
           {call.status === "dialing" ? "Набираю номер. Как только возьмут трубку, здесь появится разговор." : "Подключаю агента…"}
         </p>
       )}
 
-      {items.map((it) =>
-        it.kind === "line" ? (
-          <Bubble key={`l${it.v.id}`} lang={call.language} line={it.v} fresh={fresh.has(String(it.v.id))} pause={lat[String(it.v.id)]} ended={!active} />
+      {items.map((it, i) => {
+        return it.kind === "line" ? (
+          <Bubble key={`l${it.v.id}`} lang={call.language} line={it.v} fresh={fresh.has(String(it.v.id))} pause={lat[String(it.v.id)]} ended={!active} delayMs={initial.current ? Math.min(i, 10) * 70 : 0} />
         ) : (
           <HintRow key={`h${it.v.id ?? it.ts}`} hint={it.v} />
-        ),
-      )}
+        );
+      })}
 
       {agent && active && (
         <div key={`${agent.role}-${agent.state}`} className={cn("flex animate-enter items-center gap-100 text-body-s text-text-muted", agent.role === "caller" && "flex-row-reverse")}>
@@ -228,15 +235,15 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
   );
 }
 
-function Bubble({ line, lang, fresh, pause, ended }: { line: Line; lang: string; fresh: boolean; pause?: number; ended: boolean }) {
+function Bubble({ line, lang, fresh, pause, ended, delayMs = 0 }: { line: Line; lang: string; fresh: boolean; pause?: number; ended: boolean; delayMs?: number }) {
   const mine = line.speaker === "caller";
   const time = new Date(line.ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   return (
-    <div className={cn("flex animate-enter", mine ? "justify-end" : "justify-start")}>
+    <div style={{ "--d": `${delayMs}ms` }} className={cn("flex animate-enter enter-stagger", mine ? "justify-end" : "justify-start")}>
       {/* Agent on the right, the other side on the left; the time sits in the bubble's bottom-right corner, as in Telegram. */}
       <div className={cn("flex max-w-overlay-400 min-w-0 flex-col gap-050 rounded-300 px-200 py-100", mine ? "bg-info-subtle" : "bg-canvas")}>
         <p className={cn("text-body-l text-text", fresh && "animate-fade-in")}>
-          {line.translation ?? (ended ? <span className="text-text-muted">Без перевода</span> : <span className="text-text-subtle">Перевожу…</span>)}
+          {line.translation ?? (ended ? <span className="text-text-muted">Без перевода</span> : <span className="shiny-text">Перевожу…</span>)}
         </p>
         <p lang={lang} className="text-body-s text-text-muted">{line.text}</p>
         <p className="flex items-baseline justify-end gap-100 text-caption tabular-nums text-text-subtle">

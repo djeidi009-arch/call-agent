@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from "react";
 import { Bot, Moon, PhoneCall, PhoneOutgoing, Plus, Radio, SlidersHorizontal, Sun } from "lucide-react";
 import type { Meta } from "@/lib/api";
+import { CountUp } from "./CountUp";
 import { Badge, Counter } from "./ui/badge";
 import { useTheme } from "@/lib/theme";
 import { Button } from "./ui/button";
@@ -70,7 +71,7 @@ export function AppSidebar({
               badge={
                 f.id === "live"
                   ? <Counter value={counts.live} label="идут сейчас" className="-mr-050" />
-                  : counts[f.id] > 0 ? <span className="-mr-050 inline-flex h-250 min-w-250 items-center justify-center text-label-s tabular-nums text-text-subtle">{counts[f.id]}</span> : null
+                  : counts[f.id] > 0 ? <span className="-mr-050 inline-flex h-250 min-w-250 items-center justify-center text-label-s tabular-nums text-text-subtle"><CountUp value={counts[f.id]} /></span> : null
               }
             >
               {f.label}
