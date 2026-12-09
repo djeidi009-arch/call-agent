@@ -136,6 +136,8 @@ async function handle(url: string, method: string, body: Record<string, unknown>
       title: p.title || titleFor(p), status: "starting", created_at: now(), ended_at: null, error: null,
       params: { goal: p.goal, company: p.company, phone_number: p.phone_number, context: p.context }, lines: [], hints: [], summary: null,
     };
+    const files = (body as { files?: { name: string; size: number }[] } | undefined)?.files;
+    if (files?.length) c.hints.push({ text: "Документы для звонка", kind: "hint", target: "caller", ts: now(), files });
     calls.set(id, c);
     runScript(c);
     emit("*", { type: "call" });

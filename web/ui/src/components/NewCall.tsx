@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bot, PhoneOutgoing } from "lucide-react";
+import { Bot, FileText, Paperclip, PhoneOutgoing, X } from "lucide-react";
 import { post, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
 import { callTitle } from "@/lib/call-title";
 import { ROW } from "@/lib/form-row";
@@ -9,6 +9,7 @@ import { PageHeader } from "./patterns/page-header";
 import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
 import { FormField } from "./ui/form-field";
+import { IconButton } from "./ui/icon-button";
 import { Input } from "./ui/input";
 import { Radio, RadioGroup } from "./ui/radio-group";
 import { Textarea } from "./ui/textarea";
@@ -39,6 +40,10 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
 }) {
   const settings = useSettings();
   const [busy, setBusy] = useState(false);
+  // Прототип: бэкенд пока не читает приложенные документы.
+  const canAttach = Boolean(import.meta.env.VITE_PROTOTYPE);
+  const [files, setFiles] = useState<File[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
   const [err, setErr] = useState<string | null>(null);
   const [errors, setErrors] = useState<Errors>({});
   const [form, setForm] = useState<Draft>({});
@@ -83,7 +88,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
     }
     setBusy(true); setErr(null);
     try {
-      const call = await post<Call>("/api/calls", { ...form, ...settings, mode, title: callTitle(form.company ?? "", form.goal ?? "", "") });
+      const call = await post<Call>("/api/calls", { ...form, ...settings, mode, title: callTitle(form.company ?? "", form.goal ?? "", ""), files: files.map((f) => ({ name: f.name, size: f.size })) });
       localStorage.removeItem(STORE);
       onStarted(call);
     } catch (e) {
@@ -150,6 +155,32 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
           <FormField label="Для агента" className={ROW}>
             <Textarea className={FIELD} name="context" rows={2} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03, удобно после 14:00" />
           </FormField>
+
+          {canAttach && (
+            <FormField label="Документы" className={ROW}>
+              <div className="flex flex-col items-start gap-100">
+                <input
+                  ref={picker} type="file" multiple hidden aria-label="Документы для агента"
+                  accept=".pdf,.txt,.md,.doc,.docx,.png,.jpg,.jpeg"
+                  onChange={(e) => { setFiles((x) => [...x, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }}
+                />
+                {files.length > 0 && (
+                  <ul aria-label="Прикреплённые файлы" className="flex flex-wrap gap-100">
+                    {files.map((f, i) => (
+                      <li key={`${f.name}${i}`} className="flex max-w-overlay-200 items-center gap-100 rounded-200 bg-accent-subtle py-050 pr-050 pl-150 text-body-s text-accent-text">
+                        <FileText aria-hidden="true" className="size-200 shrink-0" />
+                        <span className="truncate">{f.name}</span>
+                        <IconButton label={`Убрать файл ${f.name}`} icon={<X />} variant="ghost" size="s" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Button type="button" variant="secondary" iconStart={<Paperclip />} onClick={() => picker.current?.click()} className="border-field bg-island">
+                  Прикрепить файлы
+                </Button>
+              </div>
+            </FormField>
+          )}
 
           {!phone && (
             <FormField label="Сценарий теста" hint="Как ведёт себя второй агент, который играет компанию." className={ROW}>

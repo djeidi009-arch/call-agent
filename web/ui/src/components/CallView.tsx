@@ -282,7 +282,7 @@ function DocCard({ file }: { file: { name: string; size: number } }) {
   return (
     <div role="img" aria-label={`${file.name}, ${fileSize(file.size)}`} title={`${file.name} · ${fileSize(file.size)}`} className="relative size-800">
       <span aria-hidden="true" className="bg-doc-back absolute inset-0 -translate-x-150 -translate-y-100 -rotate-8 rounded-300 opacity-80" />
-      <span className="bg-doc absolute inset-0 flex items-end rounded-300 p-150 text-label-m font-600 text-on-primary">
+      <span className="bg-doc absolute inset-0 flex items-center justify-center rounded-300 pt-100 text-label-m font-600 text-on-primary">
         <span className="opacity-70">{fileExt(file.name)}</span>
       </span>
       <span aria-hidden="true" className="bg-doc-fold absolute top-0 right-0 size-250" />
