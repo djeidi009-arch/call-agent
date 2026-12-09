@@ -63,25 +63,26 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1 flex-col">
             <header className="flex shrink-0 flex-col gap-100 border-b border-divider px-200 py-200 bp-200:px-300">
-              <div className="flex min-w-0 items-center gap-150">
-                {active && <Orb agent={agent} />}
-                <h1 className="truncate text-title-l text-text">{call.title}</h1>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-100">
-                <p className="flex min-w-0 items-center gap-100 text-body-s text-text-muted">
-                  <StatusBadge status={call.status} /><span className="truncate tabular-nums">{meta2}</span>
-                </p>
+              {/* Actions sit on the title's row, the status line goes below. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-200 gap-y-100">
+                <div className="flex min-w-0 flex-1 items-center gap-150">
+                  {active && <Orb agent={agent} />}
+                  <h1 className="truncate text-title-l text-text">{call.title}</h1>
+                </div>
                 <div className="flex shrink-0 items-center gap-100">
-            <BackButton onClick={onBack} />
-            {active && <ListenButton callId={call.id} />}
-            {active && <Button variant="secondary" iconStart={<PhoneOff />} onClick={() => post(`/api/calls/${call.id}/stop`)} className="bg-error text-on-primary not-disabled:hover:bg-error">Завершить</Button>}
-                        {!active && <IconButton label="Удалить звонок" icon={<Trash2 />} onClick={() => setConfirmDelete(true)} />}
-            <IconButton
-              label={infoOpen ? "Скрыть детали" : "Детали звонка"} icon={<PanelRight />}
-              aria-pressed={infoOpen} onClick={() => setInfoOpen((v) => !v)} className="hidden bp-400:inline-flex"
-            />
-          </div>
+                  <BackButton onClick={onBack} />
+                  {active && <ListenButton callId={call.id} />}
+                  {active && <Button variant="secondary" iconStart={<PhoneOff />} onClick={() => post(`/api/calls/${call.id}/stop`)} className="bg-error text-on-primary not-disabled:hover:bg-error">Завершить</Button>}
+                  {!active && <IconButton label="Удалить звонок" icon={<Trash2 />} onClick={() => setConfirmDelete(true)} />}
+                  <IconButton
+                    label={infoOpen ? "Скрыть детали" : "Детали звонка"} icon={<PanelRight />}
+                    aria-pressed={infoOpen} onClick={() => setInfoOpen((v) => !v)} className="hidden bp-400:inline-flex"
+                  />
+                </div>
               </div>
+              <p className="flex min-w-0 items-center gap-100 text-body-s text-text-muted">
+                <StatusBadge status={call.status} /><span className="truncate tabular-nums">{meta2}</span>
+              </p>
             </header>
             <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} infoOpen={infoOpen} onRepeat={() => onRepeat(call)} />
           </div>
