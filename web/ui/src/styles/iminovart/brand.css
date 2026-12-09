@@ -1,8 +1,9 @@
 /* Решала brand layer over the Iminovart tokens: Nikita's Dodger Blue scale (50..950) instead of the
    stock green accent and ink primary. Rules kept: one blue accent, no green, red/amber only for
-   problems, neutral icons and logo. Light theme only (index.html pins data-theme="light"). */
-:root,
-[data-theme="light"] {
+   problems, neutral icons and logo. Light and dark themes (data-theme on <html>, set by lib/theme.ts). */
+:root[data-theme="light"] {
+  --mesh-a: #BFD4FF; --mesh-b: #F5C2E7; --mesh-c: #FFE3C7; --mesh-base: #F4F6FF;
+  --field-border: #D3DAE3;
   --iv-color-canvas: #F1F4F8;
   --iv-color-sunken: #E5EAF0;
   --iv-color-hover: #F6F8FB;
@@ -28,17 +29,35 @@
   --iv-color-chart-1: #138DFC;
 }
 
+/* Dark theme: same blue accent, dark Iminovart surfaces. */
+:root[data-theme="dark"] {
+  --mesh-a: #24427A; --mesh-b: #5A2F58; --mesh-c: #5B3F26; --mesh-base: #20252F;
+  --field-border: #3A404B;
+
+  --iv-color-primary: #138DFC;
+  --iv-color-primary-hover: #3AA3FF;
+  --iv-color-on-primary: #FFFFFF;
+  --iv-color-accent: #138DFC;
+  --iv-color-accent-hover: #3AA3FF;
+  --iv-color-on-accent: #FFFFFF;
+  --iv-color-accent-text: #6CBBFF;
+  --iv-color-accent-subtle: #12304F;
+  --iv-color-success: #8CCBFF;
+  --iv-color-success-subtle: #12304F;
+  --iv-color-chart-1: #138DFC;
+}
+
 /* Selected item (sidebar entry, call row): Paper-style static mesh, soft blurred blue / pink / peach
    spots on a pale base. Chosen by Nikita on the canvas (variant 2). */
 @utility bg-selected-mesh {
   background:
-    radial-gradient(40% 120% at 10% 20%, #BFD4FF 0%, rgba(191, 212, 255, 0) 100%),
-    radial-gradient(40% 120% at 60% 90%, #F5C2E7 0%, rgba(245, 194, 231, 0) 100%),
-    radial-gradient(40% 120% at 95% 15%, #FFE3C7 0%, rgba(255, 227, 199, 0) 100%),
-    #F4F6FF;
+    radial-gradient(40% 120% at 10% 20%, var(--mesh-a) 0%, transparent 100%),
+    radial-gradient(40% 120% at 60% 90%, var(--mesh-b) 0%, transparent 100%),
+    radial-gradient(40% 120% at 95% 15%, var(--mesh-c) 0%, transparent 100%),
+    var(--mesh-base);
 }
 
-/* Hairline between blocks of the single white surface and around white secondary buttons. */
+/* Hairline around white secondary buttons and fields. */
 @utility border-field {
-  border: 1px solid #D3DAE3;
+  border: 1px solid var(--field-border);
 }

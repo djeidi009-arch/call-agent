@@ -1,8 +1,10 @@
 import type { MouseEvent, ReactNode } from "react";
-import { Bot, PhoneCall, PhoneOutgoing, Plus, Radio, SlidersHorizontal } from "lucide-react";
+import { Bot, Moon, PhoneCall, PhoneOutgoing, Plus, Radio, SlidersHorizontal, Sun } from "lucide-react";
 import type { Meta } from "@/lib/api";
 import { Badge, Counter } from "./ui/badge";
+import { useTheme } from "@/lib/theme";
 import { Button } from "./ui/button";
+import { IconButton } from "./ui/icon-button";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarHeader, SidebarItem } from "./ui/sidebar";
 
 export type Filter = "all" | "live" | "phone" | "dialog";
@@ -45,9 +47,16 @@ export function AppSidebar({
   onSettings: () => void;
   settingsActive: boolean;
 }) {
+  const [theme, setTheme] = useTheme();
   return (
     <Sidebar label="Troubleshooter">
-      <SidebarHeader><Logo /></SidebarHeader>
+      <SidebarHeader className="justify-between">
+        <Logo />
+        <IconButton
+          label={theme === "dark" ? "Светлая тема" : "Тёмная тема"} variant="ghost" size="s"
+          icon={theme === "dark" ? <Sun /> : <Moon />} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+        />
+      </SidebarHeader>
       <Button variant="secondary" iconStart={<Plus />} onClick={onNew} className="border-field w-full rounded-full bg-island">Новый звонок</Button>
       <SidebarContent>
         <SidebarGroup title="Звонки">
