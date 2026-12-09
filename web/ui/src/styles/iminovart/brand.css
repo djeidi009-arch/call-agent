@@ -176,9 +176,9 @@
   --orb-halo: #2FB36B55;
   border-radius: 9999px;
   background:
-    radial-gradient(circle, var(--orb-dot) 0 1.1px, transparent 1.5px) 0 0 / 4px 4px,
-    radial-gradient(circle, var(--orb-dot) 0 0.7px, transparent 1.1px) 2px 2px / 4px 4px;
-  mask-image: radial-gradient(circle at 36% 32%, #000 0%, #000 35%, rgba(0, 0, 0, 0.25) 100%);
+    radial-gradient(circle, var(--orb-dot) 0 2px, transparent 2.6px) 0 0 / 8px 8px,
+    radial-gradient(circle, var(--orb-dot) 0 1.4px, transparent 2px) 4px 4px / 8px 8px;
+  mask-image: radial-gradient(circle at 36% 32%, #000 0%, #000 35%, rgba(0, 0, 0, 0.2) 100%);
   animation: orb-breathe 3.2s ease-in-out infinite;
   &[data-state="agent"] {
     animation: orb-breathe 0.9s ease-in-out infinite, orb-halo 1.2s ease-out infinite;
