@@ -25,7 +25,7 @@ function seed(): Call[] {
   const t = now();
   return [
     {
-      id: "c1", mode: "phone", language: "vi", title: "Звонок: Хонсен, бронь столика на пятницу", status: "ended",
+      id: "c1", mode: "phone", language: "vi", title: "Звоним в ресторан Хонсен забронировать столик", status: "ended",
       created_at: t - 26 * min, ended_at: t - 22 * min, error: null,
       params: { goal: "Забронировать столик на двоих на пятницу, 19:30.", company: "Ресторан Хонсен", phone_number: "+84 28 3822 1234", caller_name: "Никита" },
       lines: [
@@ -40,7 +40,7 @@ function seed(): Call[] {
       summary: "- Столик на двоих, пятница 19:30\n- Бронь на имя Никита, телефон оставлен\n- Депозит не нужен\n- Ресторан подтвердил, ждёт в пятницу",
     },
     {
-      id: "c2", mode: "phone", language: "en", title: "Звонок: Aqua Spa, запись на массаж", status: "ended",
+      id: "c2", mode: "phone", language: "en", title: "Звоним в спа Aqua записаться на массаж", status: "ended",
       created_at: t - 3 * 3600, ended_at: t - 3 * 3600 + 4 * min, error: null,
       params: { goal: "Записаться на массаж на субботу утром.", company: "Aqua Spa", phone_number: "+84 28 3910 0011" },
       lines: [
@@ -61,7 +61,7 @@ function seed(): Call[] {
       hints: [], summary: "- Неделя аренды: 700 000 VND",
     },
     {
-      id: "c4", mode: "phone", language: "vi", title: "Звонок: клиника Вимек, запись к терапевту", status: "failed",
+      id: "c4", mode: "phone", language: "vi", title: "Звоним в клинику Вимек записаться к терапевту", status: "failed",
       created_at: t - 2 * 86400, ended_at: t - 2 * 86400 + 60, error: "Нет ответа: абонент не взял трубку за 60 секунд.",
       params: { goal: "Записаться к терапевту.", company: "Клиника Вимек", phone_number: "+84 28 3000 0000" },
       lines: [], hints: [], summary: null,

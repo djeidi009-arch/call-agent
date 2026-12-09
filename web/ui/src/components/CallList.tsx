@@ -2,16 +2,26 @@ import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { LANG, type CallSummary } from "@/lib/api";
 import { fmtWhen } from "@/lib/format";
+import { placeIcon, placeInitial } from "@/lib/place-icon";
 import { cn } from "@/lib/utils";
 import type { Filter } from "./AppSidebar";
 import { StatusBadge } from "./StatusBadge";
-import { Avatar } from "./ui/avatar";
 import { Card, CardAction, CardHeader, CardTitle } from "./ui/card";
 import { EmptyState } from "./ui/empty-state";
 import { IconButton } from "./ui/icon-button";
 import { Input } from "./ui/input";
 import { Skeleton, SkeletonGroup } from "./ui/skeleton";
 import { SidebarTrigger } from "./ui/sidebar";
+
+/** Round mark as tall as the two text lines beside it: an icon for the kind of place, else its first letter. */
+function PlaceMark({ title }: { title: string }) {
+  const Icon = placeIcon(title);
+  return (
+    <span aria-hidden="true" className="inline-flex aspect-square h-full min-h-500 shrink-0 items-center justify-center self-stretch rounded-full bg-accent-subtle text-accent-text">
+      {Icon ? <Icon className="size-250" /> : <span className="text-label-m">{placeInitial(title)}</span>}
+    </span>
+  );
+}
 
 export function CallList({
   calls, filter, current, onPick, onTest, testActive, className,
@@ -82,11 +92,11 @@ export function CallList({
                 onClick={() => onPick(c.id)}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  "flex w-full cursor-pointer items-center gap-200 rounded-300 p-100 text-left transition-colors duration-200 ease-100",
+                  "flex w-full cursor-pointer items-stretch gap-200 rounded-300 p-100 text-left transition-colors duration-200 ease-100",
                   active ? "bg-selected-mesh" : "hover:bg-hover",
                 )}
               >
-                <Avatar name={c.title} size="m" decorative />
+                <PlaceMark title={c.title} />
                 <span className="flex min-w-0 flex-1 flex-col gap-050">
                   <span className="flex min-w-0 items-baseline gap-100">
                     <span className="min-w-0 flex-1 truncate text-label-m text-text">{c.title}</span>
