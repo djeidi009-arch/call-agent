@@ -1,32 +1,94 @@
-import * as React from "react"
-import { cn } from "@/lib/utils"
-import { Switch as SwitchPrimitive } from "radix-ui"
+"use client";
 
-function Switch({
-  className,
-  size = "default",
-  ...props
-}: React.ComponentProps<typeof SwitchPrimitive.Root> & {
-  size?: "sm" | "default"
-}) {
-  return (
+import * as SwitchPrimitive from "@radix-ui/react-switch";
+import { type ComponentProps, type ComponentRef, forwardRef, type ReactNode, useId, useState } from "react";
+
+import { cn } from "@/lib/utils";
+
+// @iminovart/ui switch
+
+// Спека: ./switch.component.md. Включённый — primary, а не accent: как у Checkbox.
+
+/** Подпись обязательна: видимая label или aria-label, если подпись — заголовок строки рядом. */
+type LabelProps =
+  | { label: ReactNode; "aria-label"?: never }
+  | { label?: never; "aria-label": string };
+
+type RootProps = Omit<ComponentProps<typeof SwitchPrimitive.Root>, "children" | "asChild" | "aria-label">;
+
+export type SwitchProps = RootProps &
+  LabelProps & {
+    /** Пояснение под подписью: что именно изменится. */
+    description?: ReactNode;
+    /** Вспышка при включении: зелёное кольцо один раз расходится от свитча. Для важных включений, не везде. */
+    halo?: boolean;
+  };
+
+export const Switch = forwardRef<ComponentRef<typeof SwitchPrimitive.Root>, SwitchProps>(function Switch(props: SwitchProps, ref) {
+  const { label, description, checked, defaultChecked = false, onCheckedChange, halo = false, className, id: idProp, ...rest } = props;
+  const [flash, setFlash] = useState(false);
+  const autoId = useId();
+  const id = idProp ?? autoId;
+  const descriptionId = description ? `${id}-description` : undefined;
+  const [own, setOwn] = useState(defaultChecked);
+  const on = checked ?? own;
+
+  const track = (
     <SwitchPrimitive.Root
-      data-slot="switch"
-      data-size={size}
+      id={id}
+      checked={on}
+      onCheckedChange={(next) => {
+        setOwn(next);
+        if (halo && next) setFlash(true);
+        onCheckedChange?.(next);
+      }}
+      onAnimationEnd={() => setFlash(false)}
+      aria-describedby={descriptionId}
       className={cn(
-        "peer group/switch inline-flex shrink-0 items-center rounded-full border border-transparent shadow-xs transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 data-[size=default]:h-6 data-[size=default]:w-10 data-[size=sm]:h-3.5 data-[size=sm]:w-6 data-[state=checked]:bg-brand data-[state=unchecked]:bg-line-strong dark:data-[state=unchecked]:bg-input/80",
-        className
+        "group/switch inline-flex h-300 w-500 shrink-0 cursor-pointer items-center rounded-full p-050 transition duration-200 ease-100",
+        flash && "animate-halo",
+        "disabled:cursor-not-allowed",
+        on
+          ? "bg-primary not-disabled:group-hover:bg-primary-hover"
+          : "bg-sunken inset-ring inset-ring-text-subtle not-disabled:group-hover:bg-linear-to-r not-disabled:group-hover:from-text/8 not-disabled:group-hover:to-text/8",
       )}
-      {...props}
+      ref={ref}
+      {...rest}
     >
       <SwitchPrimitive.Thumb
-        data-slot="switch-thumb"
         className={cn(
-          "pointer-events-none block rounded-full bg-background ring-0 transition-transform group-data-[size=default]/switch:size-5 shadow-[0_1px_3px_rgb(16_24_40/0.25)] group-data-[size=sm]/switch:size-3 data-[state=checked]:translate-x-[calc(100%-2px)] data-[state=unchecked]:translate-x-0 dark:data-[state=checked]:bg-primary-foreground dark:data-[state=unchecked]:bg-foreground"
+          "block size-200 rounded-full transition duration-200 ease-100",
+          // Выключен — серый кружок в цвет обводки: bg-island в тёмной теме темнее дорожки и пропадает.
+          on ? "translate-x-200 bg-island" : "translate-x-0 bg-text-subtle",
         )}
       />
     </SwitchPrimitive.Root>
-  )
-}
+  );
 
-export { Switch }
+  return (
+    // Вся строка — зона нажатия; на мобилке не ниже 44px. Подпись слева, свитч прижат вправо.
+    <div className={cn("group flex min-h-550 items-center bp-200:min-h-0", "has-disabled:opacity-40", className)}>
+      {label !== undefined ? (
+        <div className="flex w-full items-start justify-between gap-200">
+          <div className="flex min-w-0 flex-col">
+            <label htmlFor={id} className="cursor-pointer text-body-m text-text group-has-disabled:cursor-not-allowed">
+              {label}
+            </label>
+            {description ? (
+              <p id={descriptionId} className="text-body-s text-text-muted">
+                {description}
+              </p>
+            ) : null}
+          </div>
+          {/* Невидимый символ задаёт высоту строки текста: дорожка встаёт по центру первой строки подписи. */}
+          <span className="flex items-center text-body-m">
+            {"​"}
+            {track}
+          </span>
+        </div>
+      ) : (
+        track
+      )}
+    </div>
+  );
+});

@@ -41,6 +41,8 @@ export interface Hint {
   kind: "hint" | "action";
   target: Speaker;
   ts: number;
+  /** Прототип: приложенные к подсказке файлы. */
+  files?: { name: string; size: number }[];
 }
 export interface Call extends CallSummary {
   params: CallParams;

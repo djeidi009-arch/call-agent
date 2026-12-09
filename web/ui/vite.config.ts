@@ -7,6 +7,7 @@ import path from "node:path";
 export default defineConfig({
   base: "/static/",
   plugins: [react(), tailwindcss()],
+  define: { "process.env.NODE_ENV": JSON.stringify(process.env.NODE_ENV ?? "production") },
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   build: { outDir: "../static", emptyOutDir: true },
   server: {

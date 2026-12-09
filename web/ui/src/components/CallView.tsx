@@ -1,20 +1,25 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { MorphIcon } from "morphicons/react";
-import { Volume2, VolumeX, PanelRight, PanelRightClose } from "lucide";
-import { AlertTriangle, ArrowLeft, PhoneOff, ArrowUp, Lightbulb, RefreshCw, RotateCcw, Sparkles, Trash2, Zap } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { ArrowUp, Bot, Download, FileText, Paperclip, X, Lightbulb, Loader2, PanelRight, PhoneOff, RefreshCw, RotateCcw, Sparkles, Trash2, Volume2, VolumeX, Zap } from "lucide-react";
 import { api, isActive, LANG, post, type Call, type Hint, type Line, type Meta, type Speaker } from "@/lib/api";
 import { fmtClock } from "@/lib/format";
 import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
-import { AgentAvatar, Avatar } from "./Avatar";
-import { BlurText } from "./bits/BlurText";
-import { ShinyText } from "./bits/ShinyText";
+import { BackButton } from "./BackButton";
+import { CallBall } from "./CallBall";
 import { renderMarkdown } from "./markdown";
-import { StatusPill } from "./StatusPill";
+import { StatusBadge } from "./StatusBadge";
+import { Alert } from "./ui/alert";
+import { Avatar } from "./ui/avatar";
 import { Button } from "./ui/button";
+import { CardInset } from "./ui/card";
+import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
+import { EmptyState } from "./ui/empty-state";
+import { IconButton } from "./ui/icon-button";
+import { Select, SelectItem } from "./ui/select";
+import { Skeleton, SkeletonGroup } from "./ui/skeleton";
 import { Switch } from "./ui/switch";
-import { Tip } from "./ui/tooltip";
+import { Textarea } from "./ui/textarea";
+import { Tooltip } from "./ui/tooltip";
 
 export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
   id: string;
@@ -25,61 +30,84 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
 }) {
   const { call, error, agent, fresh, lat } = useCallStream(id);
   const [infoOpen, setInfoOpen] = useState(true);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const active = call ? isActive(call.status) : false;
+  const slot = useRef<HTMLSpanElement>(null);
   const seconds = useElapsed(call?.created_at, call?.ended_at, active);
 
-  if (error) return <Empty title="Звонок не найден" text={/не найден|not found|404/i.test(error) ? "Возможно, его удалили." : error} action={<Button variant="outline" onClick={onBack}>К списку</Button>} />;
-  if (!call) return <div className="flex flex-1 items-center justify-center"><ShinyText text="Загружаю звонок…" /></div>;
+  if (error) {
+    return (
+      <div className="flex flex-1 flex-col justify-center p-300">
+        <EmptyState
+          tone="error" title="Звонок не найден"
+          description={/не найден|not found|404/i.test(error) ? "Возможно, его удалили." : error}
+          action={<Button variant="secondary" onClick={onBack}>К списку</Button>}
+        />
+      </div>
+    );
+  }
+  if (!call) {
+    return (
+      <SkeletonGroup label="Загружаю звонок" className="flex flex-1 flex-col gap-150 p-300">
+        <div className="flex flex-col gap-100 pt-100 pb-050"><Skeleton className="h-400 w-1/3" /><Skeleton className="w-1/4" /></div>
+        <Skeleton shape="block" className="flex-1 rounded-400" />
+      </SkeletonGroup>
+    );
+  }
 
   const p = call.params;
-  const company = p.company || call.title;
-  const sub = [call.mode === "dialog" ? "Тестовый диалог" : p.phone_number, LANG[call.language]].filter(Boolean).join(" · ");
+  const meta2 = [call.mode === "dialog" ? "Тестовый диалог" : p.phone_number, LANG[call.language], fmtClock(seconds)].filter(Boolean).join(" · ");
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1">
-      <section aria-label="Разговор" className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
-          <Button variant="ghost" size="icon-sm" className="md:hidden" onClick={onBack} aria-label="К списку звонков"><ArrowLeft className="size-4" /></Button>
-          <Avatar name={company} size={40} />
-          <div className="grid min-w-0 flex-1 gap-1">
-            <h1 className="truncate text-[17px] font-bold tracking-[-0.01em]">{call.title}</h1>
-            <span className="flex min-w-0 items-center gap-2 text-[13px] text-muted">
-              <StatusPill status={call.status} seconds={seconds} className="h-6 shrink-0 px-2.5 text-[12px]" />
-              <span className="truncate xl:hidden">{sub}</span>
-              <span className="hidden truncate xl:inline">{LANG[call.language]}</span>
-            </span>
+    <>
+      <div className="flex min-h-0 flex-1">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <CallBall status={call.status} agent={agent} slotRef={slot} />
+          <div className="flex min-h-0 flex-1 flex-col">
+            <header className="flex shrink-0 flex-col gap-100 border-b border-divider px-200 py-200 bp-200:px-300">
+              {/* Actions sit on the title's row, the status line goes below. */}
+              <div className="flex flex-wrap items-center justify-between gap-x-200 gap-y-100">
+                <div className="flex min-w-0 flex-1 items-center gap-150">
+                  {active && <span ref={slot} aria-hidden="true" className="size-500 shrink-0" />}
+                  <h1 className="truncate text-title-l text-text">{call.title}</h1>
+                </div>
+                <div className="flex shrink-0 items-center gap-100">
+                  <BackButton onClick={onBack} />
+                  {active && <ListenButton callId={call.id} />}
+                  {active && <Button variant="secondary" iconStart={<PhoneOff />} onClick={() => post(`/api/calls/${call.id}/stop`)} className="bg-error text-on-primary not-disabled:hover:bg-error">Завершить</Button>}
+                  {!active && <IconButton label="Удалить звонок" icon={<Trash2 />} onClick={() => setConfirmDelete(true)} />}
+                  <IconButton
+                    label={infoOpen ? "Скрыть детали" : "Детали звонка"} icon={<PanelRight />}
+                    aria-pressed={infoOpen} onClick={() => setInfoOpen((v) => !v)} className="hidden bp-400:inline-flex"
+                  />
+                </div>
+              </div>
+              {!active && (
+                <p className="flex min-w-0 items-center gap-100 text-body-s text-text-muted">
+                  <StatusBadge status={call.status} /><span className="truncate tabular-nums">{meta2}</span>
+                </p>
+              )}
+            </header>
+            <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} infoOpen={infoOpen} onRepeat={() => onRepeat(call)} />
           </div>
-          <div className="flex items-center gap-2">
-            {active && <ListenButton callId={call.id} />}
-            {active && (
-              <Button variant="danger-soft" className="px-3 sm:px-4" aria-label="Завершить звонок" onClick={() => post(`/api/calls/${call.id}/stop`)}>
-                <PhoneOff className="size-[18px] sm:hidden" strokeWidth={1.75} /><span className="hidden sm:inline">Завершить</span>
-              </Button>
-            )}
-            {!active && (
-              <Tip label="Удалить звонок">
-                <Button variant="ghost" size="icon" aria-label="Удалить звонок" onClick={async () => {
-                  if (!confirm("Удалить этот звонок из истории?")) return;
-                  await api(`/api/calls/${call.id}`, { method: "DELETE" });
-                  onDeleted();
-                }}><Trash2 className="size-[18px]" strokeWidth={1.75} /></Button>
-              </Tip>
-            )}
-            <Tip label={infoOpen ? "Скрыть детали" : "Детали звонка"}>
-              <Button variant="ghost" size="icon" className="hidden xl:inline-flex" aria-label={infoOpen ? "Скрыть детали" : "Детали звонка"} aria-pressed={infoOpen} onClick={() => setInfoOpen((v) => !v)}>
-                <MorphIcon icon={infoOpen ? PanelRightClose : PanelRight} size={18} strokeWidth={1.75} />
-              </Button>
-            </Tip>
-          </div>
-        </header>
+          {active && <Composer call={call} meta={meta} />}
+        </div>
+        <InfoPanel call={call} open={infoOpen} />
+      </div>
 
-        <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} />
-
-        {active ? <Composer call={call} meta={meta} /> : <EndedBar call={call} seconds={seconds} onRepeat={() => onRepeat(call)} />}
-      </section>
-
-      {infoOpen && <InfoPanel call={call} />}
-    </div>
+      <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Удалить звонок?</DialogTitle>
+            <DialogDescription>Разговор, перевод и итог пропадут из истории. Вернуть их не получится.</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild><Button variant="secondary">Отмена</Button></DialogClose>
+            <Button onClick={async () => { await api(`/api/calls/${call.id}`, { method: "DELETE" }); setConfirmDelete(false); onDeleted(); }}>Удалить</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -89,6 +117,7 @@ function ListenButton({ callId }: { callId: string }) {
   const room = useRef<{ disconnect: () => void } | null>(null);
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const stop = () => {
     room.current?.disconnect();
     room.current = null;
@@ -97,7 +126,7 @@ function ListenButton({ callId }: { callId: string }) {
   };
   useEffect(() => stop, [callId]);
   const start = async () => {
-    setBusy(true);
+    setBusy(true); setErr(null);
     try {
       const LK = await import("livekit-client");
       const { url, token } = await api<{ url: string; token: string }>(`/api/calls/${callId}/token`);
@@ -115,30 +144,39 @@ function ListenButton({ callId }: { callId: string }) {
       room.current = r;
       setOn(true);
     } catch (e) {
-      alert(`Не удалось подключить звук: ${(e as Error).message}`);
+      setErr(`Звук не подключился: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
   };
-  return (
-    <Tip label={on ? "Выключить звук" : "Слушать звонок"}>
-    <Button variant={on ? "soft" : "outline"} className="px-3 2xl:px-4" disabled={busy} aria-label={on ? "Выключить звук" : "Слушать звонок"} onClick={() => (on ? stop() : start())} aria-pressed={on}>
-      <MorphIcon icon={on ? VolumeX : Volume2} size={18} strokeWidth={1.75} />
-      <span className="hidden 2xl:inline">{on ? "Выключить звук" : "Слушать"}</span>
+  const button = (
+    <Button variant="secondary" loading={busy} aria-pressed={on} iconStart={on ? <VolumeX /> : <Volume2 />} onClick={() => (on ? stop() : start())}>
+      {on ? "Выключить звук" : "Слушать"}
     </Button>
-    </Tip>
   );
+  return err ? <Tooltip content={err}>{button}</Tooltip> : button;
 }
 
 /* ---------------- transcript ---------------- */
 
 type Item = { kind: "line"; ts: number; v: Line } | { kind: "hint"; ts: number; v: Hint };
 
-function Transcript({ call, agent, fresh, lat, meta }: {
-  call: Call; agent: AgentState; fresh: Set<string>; lat: Record<string, number>; meta: Meta | null;
+function AgentMark({ size = "m" }: { size?: "s" | "m" }) {
+  return (
+    <span aria-hidden="true" className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-text text-island", size === "s" ? "size-350" : "size-450")}>
+      <Bot className="size-200" />
+    </span>
+  );
+}
+
+function Transcript({ call, agent, fresh, lat, meta, infoOpen, onRepeat }: {
+  call: Call; agent: AgentState; fresh: Set<string>; lat: Record<string, number>; meta: Meta | null; infoOpen: boolean; onRepeat: () => void;
 }) {
-  const box = useRef<HTMLDivElement>(null);
+  const box = useRef<HTMLElement>(null);
   const stick = useRef(true);
+  // Replies already in the call when it opens rise in one after another; live ones just appear.
+  const initial = useRef(true);
+  useEffect(() => { const t = setTimeout(() => { initial.current = false; }, 1500); return () => clearTimeout(t); }, []);
   const items: Item[] = [
     ...call.lines.map((v) => ({ kind: "line" as const, ts: v.ts, v })),
     ...call.hints.map((v) => ({ kind: "hint" as const, ts: v.ts, v })),
@@ -157,121 +195,123 @@ function Transcript({ call, agent, fresh, lat, meta }: {
   const started = new Date(call.created_at * 1000).toLocaleString("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
 
   return (
-    <div
+    <section
       ref={box}
-      onScroll={(e) => { const t = e.currentTarget; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; }}
-      className="min-h-0 flex-1 overflow-y-auto bg-canvas px-4 py-6 sm:px-8"
+      aria-label="Разговор"
       aria-live="polite"
+      onScroll={(e) => { const t = e.currentTarget; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; }}
+      className="flex min-h-0 flex-1 flex-col gap-100 overflow-y-auto p-200 bp-200:p-300"
     >
-      <div className="mx-auto grid max-w-[760px] gap-5">
-        <GoalCard call={call} />
-        <div className="flex items-center gap-3 text-[12px] font-semibold text-muted">
-          <span className="h-px flex-1 bg-line" />Начало звонка, {started}<span className="h-px flex-1 bg-line" />
-        </div>
-
-        {items.length === 0 && active && (
-          <p className="py-6 text-center text-[14px] text-muted">
-            {call.status === "dialing" ? "Набираю номер. Как только возьмут трубку, здесь появится разговор." : "Подключаю агента…"}
-          </p>
-        )}
-
-        {items.map((it) =>
-          it.kind === "line" ? (
-            <Bubble key={`l${it.v.id}`} lang={call.language} line={it.v} name={names[it.v.speaker]} fresh={fresh.has(String(it.v.id))} pause={lat[String(it.v.id)]} ended={!active} />
-          ) : (
-            <HintChip key={`h${it.v.id ?? it.ts}`} hint={it.v} />
-          ),
-        )}
-
-        <AnimatePresence>
-          {agent && active && (
-            <motion.div
-              key={`${agent.role}-${agent.state}`}
-              initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-              className={cn("flex items-center gap-2.5", agent.role === "caller" && "flex-row-reverse")}
-            >
-              {agent.role === "caller" ? <AgentAvatar size={28} /> : <Avatar name={names.callee} size={28} />}
-              <span className="inline-flex items-center gap-2 rounded-2xl bg-panel px-3.5 py-2.5 text-[13px] font-medium text-muted shadow-[0_1px_2px_rgb(16_24_40/0.05)]">
-                <span className="flex gap-1" aria-hidden="true">
-                  {[0, 0.15, 0.3].map((d) => <span key={d} className="size-1.5 rounded-full bg-faint" style={{ animation: `dots 1.2s ${d}s infinite` }} />)}
-                </span>
-                {agent.role === "caller" ? "Агент" : names.callee} {agent.state === "speaking" ? "говорит" : "думает"}
-              </span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {call.error && (
-          <div role="alert" className="flex gap-3 rounded-2xl border border-danger/25 bg-danger-soft px-4 py-3 text-[14px] text-danger">
-            <AlertTriangle className="mt-0.5 size-[18px] shrink-0" strokeWidth={1.75} />
-            <span>Звонок прервался: {call.error}</span>
-          </div>
-        )}
-
-        {!active && <Summary call={call} meta={meta} />}
+      <div className={cn("flex flex-col gap-150", infoOpen && "bp-400:hidden")}>
+        <CardInset className="gap-050">
+          <p className="text-label-s text-text-muted">Цель звонка</p>
+          <p className="text-body-m text-text">{call.params.goal}</p>
+        </CardInset>
       </div>
-    </div>
+      <p className="text-center text-caption text-text-subtle">Начало звонка, {started}</p>
+
+      {items.length === 0 && active && (
+        <p className="shiny-text py-300 text-center text-body-m">
+          {call.status === "dialing" ? "Набираю номер. Как только возьмут трубку, здесь появится разговор." : "Подключаю агента…"}
+        </p>
+      )}
+
+      {items.map((it, i) => {
+        return it.kind === "line" ? (
+          <Bubble key={`l${it.v.id}`} lang={call.language} line={it.v} fresh={fresh.has(String(it.v.id))} pause={lat[String(it.v.id)]} ended={!active} delayMs={initial.current ? Math.min(i, 10) * 70 : 0} />
+        ) : (
+          <HintRow key={`h${it.v.id ?? it.ts}`} hint={it.v} />
+        );
+      })}
+
+      {agent && active && (
+        <div key={`${agent.role}-${agent.state}`} className={cn("flex animate-enter items-center gap-100 text-body-s text-text-muted", agent.role === "caller" && "flex-row-reverse")}>
+          {agent.role === "caller" ? <AgentMark size="s" /> : <Avatar name={names.callee} size="s" decorative />}
+          <Loader2 aria-hidden="true" className="size-200 animate-spin" />
+          {agent.role === "caller" ? "Агент" : names.callee} {agent.state === "speaking" ? "говорит" : "думает"}
+        </div>
+      )}
+
+      {call.error && <Alert tone="error" title="Звонок прервался">{call.error}</Alert>}
+
+      {!active && <Summary call={call} meta={meta} />}
+      {!active && (
+        <Button variant="secondary" iconStart={<RotateCcw />} onClick={onRepeat} className="border-field mt-100 w-full shrink-0 bg-island">
+          Позвонить ещё раз
+        </Button>
+      )}
+    </section>
   );
 }
 
-function GoalCard({ call }: { call: Call }) {
-  return (
-    <div className="rounded-2xl border border-line bg-panel px-4 py-3.5 xl:hidden">
-      <p className="text-[13px] font-semibold text-muted">Цель звонка</p>
-      <p className="mt-1 text-[14px] leading-relaxed">{call.params.goal}</p>
-    </div>
-  );
-}
-
-function Bubble({ line, lang, name, fresh, pause, ended }: { line: Line; lang: string; name: string; fresh: boolean; pause?: number; ended: boolean }) {
+function Bubble({ line, lang, fresh, pause, ended, delayMs = 0 }: { line: Line; lang: string; fresh: boolean; pause?: number; ended: boolean; delayMs?: number }) {
   const mine = line.speaker === "caller";
-  const time = new Date(line.ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const time = new Date(line.ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      className={cn("flex items-end gap-2.5", mine && "flex-row-reverse")}
-    >
-      {mine ? <AgentAvatar size={32} /> : <Avatar name={name} size={32} />}
-      <div className={cn("grid max-w-[min(560px,82%)] gap-1.5", mine && "justify-items-end")}>
-        <span className="flex items-baseline gap-2 px-1 text-[12px] text-muted">
-          <span className="font-semibold text-ink/80">{name}</span>
-          <span className="tabular">{time}</span>
+    <div style={{ "--d": `${delayMs}ms` }} className={cn("flex animate-enter enter-stagger", mine ? "justify-end" : "justify-start")}>
+      {/* Agent on the right, the other side on the left; the time sits in the bubble's bottom-right corner, as in Telegram. */}
+      <div className={cn("flex max-w-overlay-400 min-w-0 flex-col gap-050 rounded-300 px-200 py-100", mine ? "bg-info-subtle" : "bg-canvas")}>
+        <p className={cn("text-body-l text-text", fresh && "animate-fade-in")}>
+          {line.translation ?? (ended ? <span className="text-text-muted">Без перевода</span> : <span className="shiny-text">Перевожу…</span>)}
+        </p>
+        <p lang={lang} className="text-body-s text-text-muted">{line.text}</p>
+        <p className="flex items-baseline justify-end gap-100 text-caption tabular-nums text-text-subtle">
           {pause != null && (
-            <Tip label="Сколько собеседник ждал ответа">
-              <span className={cn("tabular", pause > 2 && "font-semibold text-warn")}>пауза {pause.toFixed(1).replace(".", ",")} с</span>
-            </Tip>
+            <Tooltip content="Сколько собеседник ждал ответа">
+              <span tabIndex={0} className={cn(pause > 2 && "text-warning")}>пауза {pause.toFixed(1).replace(".", ",")} с</span>
+            </Tooltip>
           )}
-        </span>
-        <div
-          className={cn(
-            "rounded-[20px] px-4 py-3",
-            mine ? "rounded-br-md bg-brand-soft text-ink" : "rounded-bl-md bg-panel shadow-[0_1px_2px_rgb(16_24_40/0.05)] ring-1 ring-line/70",
-          )}
-        >
-          <p className="text-pretty text-[15px] leading-[1.5]">
-            {line.translation ? (
-              <BlurText text={line.translation} animate={fresh} />
-            ) : ended ? (
-              <span className={mine ? "text-brand-ink/70" : "text-muted"}>Без перевода</span>
-            ) : (
-              <ShinyText text="Перевожу…" base={mine ? "#bfe3cd" : "#686d77"} shine={mine ? "#ffffff" : "#c9ccd3"} />
-            )}
-          </p>
-          <p lang={lang} className={cn("mt-1.5 text-[13px] leading-[1.45]", mine ? "text-brand-ink/70" : "text-muted")}>{line.text}</p>
-        </div>
+          <span>{time}</span>
+        </p>
       </div>
-    </motion.div>
+    </div>
   );
 }
 
-function HintChip({ hint }: { hint: Hint }) {
+function fileExt(name: string) {
+  const m = /\.([a-z0-9]+)$/i.exec(name);
+  return (m ? m[1] : "file").slice(0, 4).toUpperCase();
+}
+
+function fileSize(n: number) {
+  return n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} КБ` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} МБ`;
+}
+
+/** Файл в разговоре: пастельная «страница» с расширением и загнутым углом, за ней вторая, наклонённая. */
+function DocCard({ file }: { file: { name: string; size: number } }) {
+  return (
+    <div role="img" aria-label={`${file.name}, ${fileSize(file.size)}`} title={`${file.name} · ${fileSize(file.size)}`} className="relative size-800">
+      <span aria-hidden="true" className="bg-doc-back absolute inset-0 -translate-x-150 -translate-y-100 -rotate-8 rounded-300 opacity-80" />
+      <span className="bg-doc absolute inset-0 flex items-center justify-center rounded-300 pt-100 text-label-m font-600 text-on-primary">
+        <span className="opacity-70">{fileExt(file.name)}</span>
+      </span>
+      <span aria-hidden="true" className="bg-doc-fold absolute top-0 right-0 size-250" />
+      <span aria-hidden="true" className="border-field absolute -bottom-100 -left-100 flex size-300 items-center justify-center rounded-full bg-island text-accent-text">
+        <Download className="size-200" />
+      </span>
+    </div>
+  );
+}
+
+function HintRow({ hint }: { hint: Hint }) {
   const action = hint.kind === "action";
   const who = hint.target === "callee" ? "компании" : "агенту";
+  if (hint.files?.length) {
+    return (
+      <div className="flex animate-enter flex-col items-end gap-100 py-100">
+        <p className="text-caption text-text-subtle">Вы</p>
+        <ul aria-label="Файлы для агента" className="flex flex-wrap justify-end gap-400 pr-150 pb-100">
+          {hint.files.map((f, i) => <li key={`${f.name}${i}`}><DocCard file={f} /></li>)}
+        </ul>
+        <p className="max-w-overlay-400 rounded-300 bg-info-subtle px-200 py-100 text-body-l text-text">{hint.text}</p>
+      </div>
+    );
+  }
   return (
     <div className="flex justify-center">
-      <span className="inline-flex max-w-[90%] items-center gap-2 rounded-full border border-dashed border-brand-line bg-brand-tint px-3.5 py-1.5 text-[13px] text-brand-ink">
-        {action ? <Zap className="size-3.5 shrink-0" strokeWidth={2} /> : <Lightbulb className="size-3.5 shrink-0" strokeWidth={2} />}
-        <span className="truncate"><span className="font-semibold">{action ? "Команда" : "Подсказка"} {who}:</span> {hint.text}</span>
+      <span className="inline-flex max-w-full items-center gap-100 rounded-300 bg-sunken px-150 py-050 text-body-s text-text-muted">
+        {action ? <Zap aria-hidden="true" className="size-200 shrink-0" /> : <Lightbulb aria-hidden="true" className="size-200 shrink-0" />}
+        <span className="truncate"><span className="text-label-s text-text">{action ? "Команда" : "Подсказка"} {who}:</span> {hint.text}</span>
       </span>
     </div>
   );
@@ -287,25 +327,22 @@ function Summary({ call, meta }: { call: Call; meta: Meta | null }) {
       ? "Разговора не было, подводить нечего."
       : fresh || busy
         ? null
-        : "Итога пока нет. Нажмите «Обновить».";
+        : "Итога пока нет. Нажмите «Обновить итог».";
   return (
-    <section aria-label="Итог звонка" className="mt-2 rounded-[22px] border border-brand-line bg-brand-tint p-5">
-      <div className="flex items-center gap-2.5">
-        <span className="flex size-8 items-center justify-center rounded-full bg-brand text-white"><Sparkles className="size-4" strokeWidth={2} /></span>
-        <h2 className="flex-1 text-[15px] font-bold text-brand-ink">Итог звонка</h2>
+    <CardInset aria-label="Итог звонка" className="border-field mt-200 gap-150 rounded-400 bg-selected-mesh p-300 bp-200:p-300">
+      <div className="flex items-center justify-between gap-100">
+        <h2 className="flex items-center gap-100 text-title-s text-text"><Sparkles aria-hidden="true" className="size-250 text-accent-text" />Итог звонка</h2>
         {hadTalk && meta?.gemini_key && (
-          <Button size="sm" variant="ghost" className="text-brand-ink hover:bg-brand-soft" disabled={busy} onClick={async () => {
+          <IconButton label="Обновить итог" icon={<RefreshCw />} size="s" loading={busy} onClick={async () => {
             setBusy(true);
             try { await post(`/api/calls/${call.id}/summary`); } finally { setBusy(false); }
-          }}>
-            <RefreshCw className={cn("size-3.5", busy && "animate-spin")} /> Обновить
-          </Button>
+          }} />
         )}
       </div>
-      <div className="mt-3 text-[14px] leading-relaxed text-ink [&_h3]:mt-3 [&_h3]:font-bold [&_li]:mt-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_p]:mt-2 [&_ul]:list-disc [&_ul]:pl-5">
-        {call.summary ? renderMarkdown(call.summary) : placeholder ? <p className="text-muted">{placeholder}</p> : <ShinyText text="Подвожу итог разговора…" base="#0b4a2b" shine="#7cc29a" />}
+      <div className="flex flex-col gap-100 text-body-l text-text marker:text-accent-text *:marker:text-accent-text">
+        {call.summary ? renderMarkdown(call.summary) : placeholder ? <p className="text-text-muted">{placeholder}</p> : <p className="text-text-muted">Подвожу итог разговора…</p>}
       </div>
-    </section>
+    </CardInset>
   );
 }
 
@@ -318,14 +355,19 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
   const [sending, setSending] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const live = call.status === "live";
+  // Prototype only for now: the backend does not read attachments yet.
+  const canAttach = Boolean(import.meta.env.VITE_PROTOTYPE);
+  const [files, setFiles] = useState<File[]>([]);
+  const picker = useRef<HTMLInputElement>(null);
 
   const send = async () => {
     const t = text.trim();
-    if (!t) return;
+    if (!t && files.length === 0) return;
     setSending("hint"); setErr(null);
     try {
-      await post(`/api/calls/${call.id}/hint`, { text: t, now, target: call.mode === "dialog" ? target : "caller" });
-      setText("");
+      const withFiles = files.length ? (t || "Учти приложенные файлы") : t;
+      await post(`/api/calls/${call.id}/hint`, { text: withFiles, files: files.map((f) => ({ name: f.name, size: f.size })), now, target: call.mode === "dialog" ? target : "caller" });
+      setText(""); setFiles([]);
     } catch (e) { setErr((e as Error).message); } finally { setSending(null); }
   };
   const act = async (key: string) => {
@@ -334,150 +376,106 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
   };
 
   return (
-    <div className="border-t border-line bg-panel px-3 pb-3 pt-3 sm:px-6 sm:pb-4">
-      <div className="mx-auto max-w-[760px]">
-        <form
-          onSubmit={(e) => { e.preventDefault(); send(); }}
-          className="rounded-[20px] border border-brand-line bg-brand-tint p-2 transition-[border-color,box-shadow] duration-200 focus-within:border-brand focus-within:ring-4 focus-within:ring-brand/10"
-        >
-          <div className="flex items-center gap-2 px-2 pb-2 pt-1">
-            <Sparkles className="size-4 shrink-0 text-brand" strokeWidth={2} aria-hidden="true" />
-            <span className="text-[13px] font-bold text-brand-ink">Подсказка агенту</span>
-            <span className="text-[12px] text-brand-ink/75">команда или свой текст</span>
-          </div>
-          <div className="flex items-center gap-2 overflow-x-auto px-1 pb-2 [mask-image:linear-gradient(to_right,black_88%,transparent)] [scrollbar-width:none]" role="group" aria-label="Быстрые команды агенту">
-            {meta && Object.entries(meta.quick_actions).map(([key, label]) => (
-              <button
-                type="button"
-                key={key}
-                onClick={() => act(key)}
-                disabled={sending !== null}
-                className={cn(
-                  "h-8 shrink-0 rounded-full border px-3 text-[13px] font-semibold transition-[background-color,border-color,transform] duration-200 active:scale-[0.97] disabled:opacity-60",
-                  key === "hangup"
-                    ? "border-danger/25 bg-panel text-danger hover:bg-danger-soft"
-                    : "border-brand-line bg-panel text-brand-ink hover:border-brand/40 hover:bg-brand-soft",
-                )}
-              >
-                {sending === key ? "Отправляю…" : label}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-end gap-2 rounded-[14px] bg-panel p-1.5 pl-3.5 shadow-[0_1px_2px_rgb(16_24_40/0.06)]">
-            <label className="flex-1">
-              <span className="sr-only">Подсказка агенту</span>
-              <textarea
-                rows={1}
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-                placeholder="Подсказка агенту по-русски…"
-                className="max-h-32 min-h-9 w-full resize-none bg-transparent py-2 text-[14px] leading-snug placeholder:text-faint focus:outline-none"
-              />
-            </label>
-            <Button type="submit" variant="ink" size="icon" className="size-9 rounded-full" disabled={!text.trim() || sending !== null} aria-label="Отправить подсказку">
-              <ArrowUp className="size-[18px]" strokeWidth={2.25} />
-            </Button>
-          </div>
-        </form>
-
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2 px-1 text-[13px] text-muted">
-          <label className="flex cursor-pointer items-center gap-2">
-            <Switch checked={now} onCheckedChange={setNow} aria-label="Сказать в ближайшую паузу" />
-            Сказать в ближайшую паузу
-          </label>
-          {call.mode === "dialog" && (
-            <label className="flex items-center gap-2">
-              Кому:
-              <select value={target} onChange={(e) => setTarget(e.target.value as Speaker)} className="h-8 rounded-lg bg-canvas px-2 font-semibold text-ink">
-                <option value="caller">агенту</option>
-                <option value="callee">«компании» в тесте</option>
-              </select>
-            </label>
-          )}
-          {!live && <span>Команды сработают, когда начнётся разговор</span>}
-          <span className="ml-auto hidden text-faint 2xl:inline">Shift+Enter — новая строка</span>
-          {err && <span role="alert" className="w-full text-danger">{err}</span>}
-        </div>
+    <section aria-label="Подсказка агенту" className="flex shrink-0 flex-col gap-150 border-t border-divider p-200 bp-200:px-300">
+      <div role="group" aria-label="Быстрые команды агенту" className="flex flex-wrap gap-100">
+        {meta && Object.entries(meta.quick_actions).map(([key, label]) => (
+          <Button key={key} variant="secondary" size="s" loading={sending === key} disabled={sending !== null && sending !== key} onClick={() => act(key)} className="border-field rounded-300 bg-island">
+            {label}
+          </Button>
+        ))}
       </div>
-    </div>
-  );
-}
-
-function EndedBar({ call, seconds, onRepeat }: { call: Call; seconds: number; onRepeat: () => void }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3 border-t border-line bg-panel px-6 py-3.5 text-[14px]">
-      <span className="text-muted">
-        {call.status === "failed" ? "Не удался" : "Завершён"} · <span className="tabular font-semibold text-ink">{fmtClock(seconds)}</span> · реплик: {call.lines.length}
-      </span>
-      <Button variant="outline" size="sm" className="ml-auto" onClick={onRepeat}><RotateCcw className="size-3.5" /> Позвонить ещё раз</Button>
-    </div>
+      {files.length > 0 && (
+        <ul aria-label="Прикреплённые файлы" className="flex flex-wrap gap-100">
+          {files.map((f, i) => (
+            <li key={`${f.name}${i}`} className="flex max-w-overlay-200 items-center gap-100 rounded-200 bg-accent-subtle py-050 pr-050 pl-150 text-body-s text-accent-text">
+              <FileText aria-hidden="true" className="size-200 shrink-0" />
+              <span className="truncate">{f.name}</span>
+              <IconButton label={`Убрать файл ${f.name}`} icon={<X />} variant="ghost" size="s" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} />
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="relative">
+        {canAttach && (
+          <>
+            <input
+              ref={picker} type="file" multiple hidden aria-label="Файлы для агента"
+              accept=".pdf,.txt,.md,.doc,.docx,.png,.jpg,.jpeg"
+              onChange={(e) => { setFiles((x) => [...x, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }}
+            />
+            <IconButton type="button" variant="ghost" size="s" label="Прикрепить файл" icon={<Paperclip />} onClick={() => picker.current?.click()} className="absolute bottom-100 left-100 text-text-muted" />
+          </>
+        )}
+        <Textarea
+          rows={1} maxRows={5} value={text} aria-label="Подсказка агенту"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
+          placeholder="Подсказка агенту по-русски…"
+          className={cn("border-field rounded-300 bg-island py-100 pr-600", canAttach && "pl-600")}
+        />
+        <IconButton
+          type="submit" variant="ghost" size="s" label="Отправить подсказку" icon={<ArrowUp />}
+          loading={sending === "hint"} disabled={(!text.trim() && files.length === 0) || sending !== null}
+          className="absolute right-100 bottom-100 text-text-muted"
+        />
+      </form>
+      <div className="flex flex-wrap items-center gap-x-300 gap-y-100">
+        <Switch label="Сказать в ближайшую паузу" checked={now} onCheckedChange={setNow} />
+        {call.mode === "dialog" && (
+          <Select size="s" aria-label="Кому подсказка" value={target} onValueChange={(v) => setTarget(v as Speaker)} className="w-auto">
+            <SelectItem value="caller">Агенту</SelectItem>
+            <SelectItem value="callee">«Компании» в тесте</SelectItem>
+          </Select>
+        )}
+        {!live && <span className="text-body-s text-text-muted">Команды сработают, когда начнётся разговор</span>}
+      </div>
+      {err && <Alert tone="error" title="Не отправилось">{err}</Alert>}
+    </section>
   );
 }
 
 /* ---------------- info panel ---------------- */
 
-function InfoPanel({ call }: { call: Call }) {
+function InfoPanel({ call, open }: { call: Call; open: boolean }) {
   const p = call.params;
   const facts = (p.context || "").split(/\n+|(?<=[.;])\s+/).map((s) => s.trim()).filter(Boolean);
-  const rows: [string, string][] = [
-    ["Режим", call.mode === "dialog" ? "Тестовый диалог двух агентов" : "Реальный звонок"],
-    ["Язык разговора", LANG[call.language] ?? call.language],
-    ...(p.phone_number ? [["Номер", p.phone_number] as [string, string]] : []),
-    ["Говорит от имени", p.caller_name || "—"],
-    ["Голос агента", p.caller_voice || "—"],
-    ...(call.mode === "dialog" ? [["Голос компании", p.callee_voice || "—"] as [string, string]] : []),
-  ];
   return (
-    <aside aria-label="Детали звонка" className="hidden w-[300px] shrink-0 overflow-y-auto border-l border-line xl:block">
-      <div className="grid gap-6 p-5">
-        <section className="grid gap-2">
-          <h2 className="text-[13px] font-semibold text-muted">Цель</h2>
-          <p className="text-[15px] font-semibold leading-snug">{p.goal}</p>
-        </section>
+    // The panel slides shut and open: the outer box animates its width, the inner one keeps its size so the text does not reflow.
+    <aside
+      aria-label="Детали звонка" aria-hidden={!open} inert={!open}
+      className={cn("hidden min-h-0 shrink-0 overflow-hidden border-divider transition-all duration-300 ease-100 bp-400:block", open ? "w-overlay-100 border-l opacity-100" : "w-0 border-l-0 opacity-0")}
+    >
+      <div className="flex h-full w-overlay-100 flex-col gap-300 overflow-y-auto p-200">
+      <section className="flex flex-col gap-100">
+        <h2 className="text-title-s text-text">Цель</h2>
+        <p className="text-body-m text-text-muted">{p.goal}</p>
+      </section>
 
-        <section className="grid gap-2.5">
-          <h2 className="text-[13px] font-semibold text-muted">Что агент может сообщить</h2>
-          {facts.length ? (
-            <ul className="grid gap-2">
-              {facts.map((f, i) => (
-                <li key={i} className="flex gap-2.5 rounded-xl bg-canvas px-3 py-2.5 text-[13px] leading-snug">
-                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand" aria-hidden="true" />{f}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="text-[13px] text-muted">Фактов не задано: агент ничего о вас не расскажет.</p>
-          )}
-          <p className="text-[12px] leading-relaxed text-muted">Агент называет их только если спросят.</p>
-        </section>
-
-        {call.mode === "dialog" && p.callee_persona && (
-          <section className="grid gap-2">
-            <h2 className="text-[13px] font-semibold text-muted">Как ведёт себя «компания»</h2>
-            <p className="text-[13px] leading-relaxed">{p.callee_persona}</p>
-          </section>
+      <section className="flex flex-col gap-100">
+        <h2 className="text-title-s text-text">Что узнали</h2>
+        {call.summary ? (
+          <div className="flex flex-col gap-100 text-body-m text-text">{renderMarkdown(call.summary)}</div>
+        ) : (
+          <p className="text-body-m text-text-muted">Пока ничего: детали появятся по ходу разговора.</p>
         )}
+      </section>
 
-        <section className="grid gap-1">
-          <h2 className="mb-1 text-[13px] font-semibold text-muted">Параметры</h2>
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-3 border-b border-line/70 py-2 text-[13px] last:border-0">
-              <span className="text-muted">{k}</span><span className="text-right font-semibold">{v}</span>
-            </div>
-          ))}
+      {facts.length > 0 && (
+        <section className="flex flex-col gap-100">
+          <h2 className="text-title-s text-text">Что агент может сообщить</h2>
+          <ul className="flex list-disc flex-col gap-050 pl-250 text-body-m text-text">
+            {facts.map((f, i) => <li key={i}>{f}</li>)}
+          </ul>
         </section>
+      )}
+
+      {call.mode === "dialog" && p.callee_persona && (
+        <section className="flex flex-col gap-100">
+          <h2 className="text-title-s text-text">Как ведёт себя «компания»</h2>
+          <p className="text-body-m text-text-muted">{p.callee_persona}</p>
+        </section>
+      )}
       </div>
     </aside>
-  );
-}
-
-export function Empty({ title, text, action }: { title: string; text: string; action?: React.ReactNode }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
-      <h2 className="text-[17px] font-bold">{title}</h2>
-      <p className="max-w-sm text-[14px] leading-relaxed text-muted">{text}</p>
-      {action}
-    </div>
   );
 }

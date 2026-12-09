@@ -1,88 +1,97 @@
-import * as React from "react"
-import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "@/lib/utils"
-import { Tabs as TabsPrimitive } from "radix-ui"
+"use client";
 
-function Tabs({
-  className,
-  orientation = "horizontal",
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Root>) {
-  return (
-    <TabsPrimitive.Root
-      data-slot="tabs"
-      data-orientation={orientation}
-      orientation={orientation}
-      className={cn(
-        "group/tabs flex gap-2 data-[orientation=horizontal]:flex-col",
-        className
-      )}
-      {...props}
-    />
-  )
-}
+import * as TabsPrimitive from "@radix-ui/react-tabs";
+import { type ComponentProps, type ComponentRef, createContext, forwardRef, type ReactNode, useContext } from "react";
 
-const tabsListVariants = cva(
-  "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-[3px] text-muted-foreground group-data-[orientation=horizontal]/tabs:h-9 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none",
-  {
-    variants: {
-      variant: {
-        default: "bg-canvas",
-        line: "gap-1 bg-transparent",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  }
-)
+import { mergeRefs } from "@/lib/merge-refs";
+import { useSlidingIndicator } from "@/lib/use-sliding-indicator";
+import { cn } from "@/lib/utils";
 
-function TabsList({
-  className,
-  variant = "default",
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.List> &
-  VariantProps<typeof tabsListVariants>) {
+// @iminovart/ui tabs
+
+// Спека: ./tabs.component.md. Переключатель видов внутри острова: углубление canvas,
+// активная вкладка — плашка island. Radix Tabs: стрелки, Home / End, роли tablist / tab / tabpanel.
+
+export const Tabs = TabsPrimitive.Root;
+
+type Size = "s" | "m";
+const SizeContext = createContext<Size>("m");
+
+// Высота ряда как у поля и кнопки того же размера: M 40 (вкладка 32 + p-050), S 32 только на десктопе.
+// У S радиусы на шаг меньше, как у кнопки S: ряд 8, вкладка и плашка 4.
+const listSize = { s: "bp-200:rounded-100", m: "" } as const;
+const triggerSize = { s: "h-400 bp-200:h-300 bp-200:rounded-050 bp-200:px-100", m: "h-400" } as const;
+const plateSize = { s: "bp-200:rounded-050", m: "" } as const;
+
+export type TabsListProps = ComponentProps<typeof TabsPrimitive.List> & {
+  /** full — вкладки делят ширину поровну (мобилка, Sheet); auto — по содержимому. */
+  width?: "auto" | "full";
+  /** m — 40px, как поле и кнопка M; s — 32px на десктопе (тулбары, таблицы), на мобилке становится M. */
+  size?: Size;
+};
+
+/** Ряд вкладок. Не влезает — прокручивается по горизонтали, а не переносится. */
+export const TabsList = forwardRef<ComponentRef<typeof TabsPrimitive.List>, TabsListProps>(function TabsList({ width = "auto", size = "m", className, children, ...props }: TabsListProps, ref) {
+  // Плашка активной вкладки переезжает к новой (#15). Пока не измерена — фон рисует сама вкладка.
+  const indicator = useSlidingIndicator<HTMLDivElement>('[role="tab"][data-state="active"]');
   return (
     <TabsPrimitive.List
-      data-slot="tabs-list"
-      data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
-      {...props}
-    />
-  )
-}
-
-function TabsTrigger({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
-  return (
-    <TabsPrimitive.Trigger
-      data-slot="tabs-trigger"
+      ref={mergeRefs(indicator.ref, ref)}
+      data-indicator={indicator.visible || undefined}
+      style={{
+        "--indicator-x": indicator.box.x,
+        "--indicator-y": indicator.box.y,
+        "--indicator-w": indicator.box.w,
+        "--indicator-h": indicator.box.h,
+      }}
       className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-[orientation=vertical]/tabs:w-full group-data-[orientation=vertical]/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 group-data-[variant=default]/tabs-list:data-[state=active]:shadow-sm group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none dark:text-muted-foreground dark:hover:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent dark:group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent",
-        "data-[state=active]:bg-background data-[state=active]:text-foreground dark:data-[state=active]:border-input dark:data-[state=active]:bg-input/30 dark:data-[state=active]:text-foreground",
-        "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-[orientation=horizontal]/tabs:after:inset-x-0 group-data-[orientation=horizontal]/tabs:after:bottom-[-5px] group-data-[orientation=horizontal]/tabs:after:h-0.5 group-data-[orientation=vertical]/tabs:after:inset-y-0 group-data-[orientation=vertical]/tabs:after:-right-1 group-data-[orientation=vertical]/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-[state=active]:after:opacity-100",
-        className
+        "group/tabs relative max-w-full gap-050 overflow-x-auto rounded-200 bg-canvas p-050",
+        // full: вкладки делят ширину и уже по отступам (px-100), чтобы на 375px влезали три коротких.
+        width === "full" ? "flex w-full *:flex-1 *:px-100" : "inline-flex",
+        listSize[size],
+        className,
       )}
       {...props}
-    />
-  )
-}
+    >
+      {indicator.visible ? (
+        <span aria-hidden="true" className={cn("indicator rounded-100 bg-island", plateSize[size])} />
+      ) : null}
+      <SizeContext.Provider value={size}>{children}</SizeContext.Provider>
+    </TabsPrimitive.List>
+  );
+});
 
-function TabsContent({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsPrimitive.Content>) {
+export type TabsTriggerProps = Omit<ComponentProps<typeof TabsPrimitive.Trigger>, "children" | "asChild"> & {
+  children: ReactNode;
+  /** Счётчик справа: Counter или число. */
+  count?: ReactNode;
+};
+
+export const TabsTrigger = forwardRef<ComponentRef<typeof TabsPrimitive.Trigger>, TabsTriggerProps>(function TabsTrigger({ className, children, count, ...props }: TabsTriggerProps, ref) {
+  const size = useContext(SizeContext);
   return (
-    <TabsPrimitive.Content
-      data-slot="tabs-content"
-      className={cn("flex-1 outline-none", className)}
+    <TabsPrimitive.Trigger
+      className={cn(
+        "relative inline-flex shrink-0 cursor-pointer items-center justify-center gap-100 rounded-100 px-150 text-label-m whitespace-nowrap text-text-muted",
+        "transition-colors duration-200 ease-100 hover:text-text",
+        "data-[state=active]:bg-island data-[state=active]:text-text group-data-indicator/tabs:data-[state=active]:bg-transparent",
+        "disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:text-text-muted",
+        triggerSize[size],
+        className,
+      )}
+      ref={ref}
       {...props}
-    />
-  )
-}
+    >
+      {children}
+      {/* Пробел для скринридера: «Новые 12», а не «Новые12». Во flex он не виден. */}
+      {" "}
+      {count !== undefined && count !== null && (
+        <span className="text-label-s tabular-nums text-text-subtle">{count}</span>
+      )}
+    </TabsPrimitive.Trigger>
+  );
+});
 
-export { Tabs, TabsList, TabsTrigger, TabsContent, tabsListVariants }
+export const TabsContent = forwardRef<ComponentRef<typeof TabsPrimitive.Content>, ComponentProps<typeof TabsPrimitive.Content>>(function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>, ref) {
+  return <TabsPrimitive.Content className={cn("min-w-0 rounded-200 animate-enter", className)} ref={ref} {...props} />;
+});

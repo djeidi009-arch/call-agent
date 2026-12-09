@@ -93,6 +93,7 @@ class CallIn(BaseModel):
     callee_voice: str = "Kore"
     callee_persona: str = ""
     phone_number: str = ""
+    title: str = ""  # human-readable heading built by the UI, e.g. «Звоним в клинику Винмек записаться к врачу»
 
 
 class HintIn(BaseModel):
@@ -166,7 +167,7 @@ def create_app(db: DB | None = None, rooms: Rooms | None = None, translator: Tra
                 log.exception("trunk setup failed")
                 raise HTTPException(502, f"SIP-транк не настроился: {e}") from e
         params = body.model_dump()
-        title = body.company or body.goal[:60]
+        title = body.title.strip()[:90] or body.company or body.goal[:60]
         call = app.state.db.create_call(body.mode, body.language, title, params)
         common = {
             "call_id": call["id"], "mode": body.mode, "language": body.language,
