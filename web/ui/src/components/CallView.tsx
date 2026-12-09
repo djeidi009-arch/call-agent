@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Bot, FileText, Paperclip, X, Lightbulb, Loader2, PanelRight, PhoneOff, RefreshCw, RotateCcw, Sparkles, Trash2, Volume2, VolumeX, Zap } from "lucide-react";
+import { ArrowUp, Bot, Download, FileText, Paperclip, X, Lightbulb, Loader2, PanelRight, PhoneOff, RefreshCw, RotateCcw, Sparkles, Trash2, Volume2, VolumeX, Zap } from "lucide-react";
 import { api, isActive, LANG, post, type Call, type Hint, type Line, type Meta, type Speaker } from "@/lib/api";
 import { fmtClock } from "@/lib/format";
 import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
@@ -264,9 +264,50 @@ function Bubble({ line, lang, fresh, pause, ended, delayMs = 0 }: { line: Line; 
   );
 }
 
+function fileExt(name: string) {
+  const m = /\.([a-z0-9]+)$/i.exec(name);
+  return (m ? m[1] : "file").slice(0, 4).toUpperCase();
+}
+
+function fileSize(n: number) {
+  return n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} КБ` : `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} МБ`;
+}
+
+/** Файл в разговоре: градиентная «страница» с расширением, под ней ещё две, как стопка. */
+function DocCard({ file }: { file: { name: string; size: number } }) {
+  return (
+    <div className="flex max-w-overlay-100 flex-col items-center gap-100 text-center">
+      <div className="relative h-800 w-600">
+        <span aria-hidden="true" className="absolute -top-050 -left-100 size-full rounded-300 bg-info-subtle" />
+        <span aria-hidden="true" className="absolute -top-050 -left-050 size-full rounded-300 border-mark bg-island" />
+        <span className="bg-cta absolute inset-0 flex items-center justify-center rounded-300 text-label-m font-600 text-on-primary shadow-100">
+          {fileExt(file.name)}
+        </span>
+        <span aria-hidden="true" className="border-field absolute -right-100 -bottom-100 flex size-300 items-center justify-center rounded-full bg-island text-accent-text">
+          <Download className="size-200" />
+        </span>
+      </div>
+      <p className="max-w-full truncate text-caption text-text" title={file.name}>{file.name}</p>
+      <p className="text-caption text-text-subtle">{fileSize(file.size)}</p>
+    </div>
+  );
+}
+
 function HintRow({ hint }: { hint: Hint }) {
   const action = hint.kind === "action";
   const who = hint.target === "callee" ? "компании" : "агенту";
+  const time = new Date(hint.ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+  if (hint.files?.length) {
+    return (
+      <div className="flex animate-enter flex-col items-end gap-100 py-100">
+        <p className="text-caption text-text-subtle">Вы · {time}</p>
+        <ul aria-label="Файлы для агента" className="flex flex-wrap justify-end gap-300 pr-100">
+          {hint.files.map((f, i) => <li key={`${f.name}${i}`}><DocCard file={f} /></li>)}
+        </ul>
+        <p className="max-w-overlay-400 rounded-300 bg-info-subtle px-200 py-100 text-body-l text-text">{hint.text}</p>
+      </div>
+    );
+  }
   return (
     <div className="flex justify-center">
       <span className="inline-flex max-w-full items-center gap-100 rounded-300 bg-sunken px-150 py-050 text-body-s text-text-muted">
@@ -325,8 +366,8 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
     if (!t && files.length === 0) return;
     setSending("hint"); setErr(null);
     try {
-      const withFiles = files.length ? `${t || "Учти файлы"} (файлы: ${files.map((f) => f.name).join(", ")})` : t;
-      await post(`/api/calls/${call.id}/hint`, { text: withFiles, now, target: call.mode === "dialog" ? target : "caller" });
+      const withFiles = files.length ? (t || "Учти приложенные файлы") : t;
+      await post(`/api/calls/${call.id}/hint`, { text: withFiles, files: files.map((f) => ({ name: f.name, size: f.size })), now, target: call.mode === "dialog" ? target : "caller" });
       setText(""); setFiles([]);
     } catch (e) { setErr((e as Error).message); } finally { setSending(null); }
   };

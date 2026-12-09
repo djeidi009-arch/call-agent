@@ -162,7 +162,8 @@ async function handle(url: string, method: string, body: Record<string, unknown>
     }
     if (m[2] === "hint" || m[2] === "action") {
       const text = m[2] === "hint" ? String(body?.text ?? "") : META.quick_actions[String(body?.action)] ?? "";
-      const h = { text, kind: m[2] as "hint" | "action", target: "caller" as const, ts: now() };
+      const files = Array.isArray(body?.files) ? (body.files as { name: string; size: number }[]) : undefined;
+      const h = { text, kind: m[2] as "hint" | "action", target: "caller" as const, ts: now(), files };
       c.hints.push(h); emit(c.id, { type: "hint", hint: h });
       setTimeout(() => c.status === "live" && pushLine(c, "caller", "Vâng, tám giờ cũng được ạ. Cảm ơn chị.", "Да, 20:00 тоже подойдёт. Спасибо."), 1400);
       return json({ ok: true });
