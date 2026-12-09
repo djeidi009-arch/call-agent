@@ -95,6 +95,34 @@
   background: linear-gradient(225deg, transparent 50%, rgba(255, 255, 255, 0.55) 50%);
 }
 
+/* Primary button ring (React Bits "Star Border" idea): two bright spots circle the 2px violet border. */
+@property --star-a {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes star-spin {
+  to { --star-a: 360deg; }
+}
+@utility star-border {
+  box-shadow: 0 6px 18px -6px #7C5CE680;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    pointer-events: none;
+    background: conic-gradient(from var(--star-a), #8F73F2 0%, #F1ECFF 9%, #8F73F2 20%, #5E3FD0 40%, #8F73F2 50%, #F1ECFF 59%, #8F73F2 70%, #5E3FD0 90%, #8F73F2 100%);
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    animation: star-spin 4s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::before { animation: none; }
+  }
+}
+
 /* Primary button: the only place the brand gradient is used on a control. */
 @utility bg-cta {
   background: linear-gradient(135deg, #A68BFF 0%, #7C5CE6 55%, #5E3FD0 100%);
