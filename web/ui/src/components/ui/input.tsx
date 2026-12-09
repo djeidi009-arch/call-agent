@@ -31,7 +31,7 @@ export const fieldSurface = cva(
     variants: {
       size: {
         // На мобилке (до bp-200) S отрисовывается как M; текст 17px, чтобы iOS не увеличивал страницу.
-        s: "h-500 gap-100 rounded-200 px-200 text-body-l bp-200:h-400 bp-200:rounded-100 bp-200:px-150 bp-200:text-body-m",
+        s: "h-400 gap-100 rounded-200 px-150 text-body-m",
         m: "h-500 gap-100 rounded-200 px-200 text-body-l bp-200:text-body-m",
       },
     },

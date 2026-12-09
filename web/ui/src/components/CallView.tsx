@@ -411,7 +411,7 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
           placeholder="Подсказка агенту по-русски…"
-          className={cn("border-field rounded-300 bg-island py-150 pr-600", canAttach && "pl-600")}
+          className={cn("border-field rounded-300 bg-island py-100 pr-600", canAttach && "pl-600")}
         />
         <IconButton
           type="submit" variant="ghost" size="s" label="Отправить подсказку" icon={<ArrowUp />}
