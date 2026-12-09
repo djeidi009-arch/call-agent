@@ -22,8 +22,8 @@
   --iv-color-accent-subtle: #ECE8FF;
 
   /* "everything is fine" reads in the brand blue, not green */
-  --iv-color-success: #5A3FC0;
-  --iv-color-success-subtle: #ECE8FF;
+  --iv-color-success: #17794A;
+  --iv-color-success-subtle: #DDF5E7;
   --iv-color-info: #5A3FC0;
   --iv-color-info-subtle: #F1EEFF;
   --iv-color-chart-1: #7C5CE6;
@@ -42,8 +42,8 @@
   --iv-color-on-accent: #FFFFFF;
   --iv-color-accent-text: #B6A3FA;
   --iv-color-accent-subtle: #2A2250;
-  --iv-color-success: #B6A3FA;
-  --iv-color-success-subtle: #2A2250;
+  --iv-color-success: #8FE0B1;
+  --iv-color-success-subtle: #16301F;
   --iv-color-chart-1: #8B6CF0;
 }
 

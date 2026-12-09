@@ -75,8 +75,7 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
             <BackButton onClick={onBack} />
             {active && <ListenButton callId={call.id} />}
             {active && <Button variant="secondary" iconStart={<PhoneOff />} onClick={() => post(`/api/calls/${call.id}/stop`)} className="bg-error text-on-primary not-disabled:hover:bg-error">Завершить</Button>}
-            {!active && <Button variant="secondary" iconStart={<RotateCcw />} onClick={() => onRepeat(call)}>Позвонить ещё раз</Button>}
-            {!active && <IconButton label="Удалить звонок" icon={<Trash2 />} onClick={() => setConfirmDelete(true)} />}
+                        {!active && <IconButton label="Удалить звонок" icon={<Trash2 />} onClick={() => setConfirmDelete(true)} />}
             <IconButton
               label={infoOpen ? "Скрыть детали" : "Детали звонка"} icon={<PanelRight />}
               aria-pressed={infoOpen} onClick={() => setInfoOpen((v) => !v)} className="hidden bp-400:inline-flex"
@@ -84,11 +83,11 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
           </div>
               </div>
             </header>
-            <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} infoOpen={infoOpen} />
+            <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} infoOpen={infoOpen} onRepeat={() => onRepeat(call)} />
           </div>
           {active && <Composer call={call} meta={meta} />}
         </div>
-        {infoOpen && <InfoPanel call={call} />}
+        <InfoPanel call={call} open={infoOpen} />
       </div>
 
       <Dialog open={confirmDelete} onOpenChange={setConfirmDelete}>
@@ -165,8 +164,8 @@ function AgentMark({ size = "m" }: { size?: "s" | "m" }) {
   );
 }
 
-function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
-  call: Call; agent: AgentState; fresh: Set<string>; lat: Record<string, number>; meta: Meta | null; infoOpen: boolean;
+function Transcript({ call, agent, fresh, lat, meta, infoOpen, onRepeat }: {
+  call: Call; agent: AgentState; fresh: Set<string>; lat: Record<string, number>; meta: Meta | null; infoOpen: boolean; onRepeat: () => void;
 }) {
   const box = useRef<HTMLElement>(null);
   const stick = useRef(true);
@@ -231,6 +230,11 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
       {call.error && <Alert tone="error" title="Звонок прервался">{call.error}</Alert>}
 
       {!active && <Summary call={call} meta={meta} />}
+      {!active && (
+        <Button variant="secondary" iconStart={<RotateCcw />} onClick={onRepeat} className="border-field mt-100 w-full shrink-0 bg-island">
+          Позвонить ещё раз
+        </Button>
+      )}
     </section>
   );
 }
@@ -365,11 +369,16 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
 
 /* ---------------- info panel ---------------- */
 
-function InfoPanel({ call }: { call: Call }) {
+function InfoPanel({ call, open }: { call: Call; open: boolean }) {
   const p = call.params;
   const facts = (p.context || "").split(/\n+|(?<=[.;])\s+/).map((s) => s.trim()).filter(Boolean);
   return (
-    <aside aria-label="Детали звонка" className="hidden min-h-0 w-overlay-100 shrink-0 flex-col gap-300 overflow-y-auto border-l border-divider p-200 bp-400:flex">
+    // The panel slides shut and open: the outer box animates its width, the inner one keeps its size so the text does not reflow.
+    <aside
+      aria-label="Детали звонка" aria-hidden={!open} inert={!open}
+      className={cn("hidden min-h-0 shrink-0 overflow-hidden border-divider transition-all duration-300 ease-100 bp-400:block", open ? "w-overlay-100 border-l opacity-100" : "w-0 border-l-0 opacity-0")}
+    >
+      <div className="flex h-full w-overlay-100 flex-col gap-300 overflow-y-auto p-200">
       <section className="flex flex-col gap-100">
         <h2 className="text-title-s text-text">Цель</h2>
         <p className="text-body-m text-text-muted">{p.goal}</p>
@@ -399,6 +408,7 @@ function InfoPanel({ call }: { call: Call }) {
           <p className="text-body-m text-text-muted">{p.callee_persona}</p>
         </section>
       )}
+      </div>
     </aside>
   );
 }

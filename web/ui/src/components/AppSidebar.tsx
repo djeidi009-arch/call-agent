@@ -20,7 +20,7 @@ export const FILTERS: { id: Filter; label: string; icon: ReactNode }[] = [
 export function Logo() {
   return (
     <div className="flex items-center gap-150">
-      <span aria-hidden="true" className="inline-flex size-400 items-center justify-center rounded-200 bg-text text-label-m font-600 text-island">
+      <span aria-hidden="true" className="inline-flex size-400 items-center justify-center rounded-200 bg-cta text-label-m font-600 text-on-primary">
         T
       </span>
       <span className="text-title-m text-text">Troubleshooter</span>
