@@ -82,7 +82,7 @@ export const RadioGroup = forwardRef<ComponentRef<typeof RadioGroupPrimitive.Roo
   return (
     <div className={cn("flex w-full flex-col gap-100", className)}>
       {label ? (
-        <div id={labelId} className={cn("text-label-m text-text", disabled && "opacity-40")}>
+        <div id={labelId} className={cn("text-body-m text-text", disabled && "opacity-40")}>
           {label}
           {optional ? <>{" "}<span className="text-text-muted">необязательно</span></> : null}
         </div>

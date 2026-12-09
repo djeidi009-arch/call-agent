@@ -133,7 +133,7 @@ async function handle(url: string, method: string, body: Record<string, unknown>
     const id = `c${nextId++}`;
     const c: Call = {
       id, mode: (p.mode as Call["mode"]) ?? "phone", language: (p.language as Call["language"]) ?? "vi",
-      title: titleFor(p), status: "starting", created_at: now(), ended_at: null, error: null,
+      title: p.title || titleFor(p), status: "starting", created_at: now(), ended_at: null, error: null,
       params: { goal: p.goal, company: p.company, phone_number: p.phone_number, context: p.context }, lines: [], hints: [], summary: null,
     };
     calls.set(id, c);

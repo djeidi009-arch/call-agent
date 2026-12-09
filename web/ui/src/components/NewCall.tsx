@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, PhoneOutgoing } from "lucide-react";
 import { post, type Call, type CallParams, type Meta, type Mode } from "@/lib/api";
+import { callTitle } from "@/lib/call-title";
 import { ROW } from "@/lib/form-row";
 import { useSettings } from "@/lib/settings";
 import { BackButton } from "./BackButton";
@@ -82,7 +83,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
     }
     setBusy(true); setErr(null);
     try {
-      const call = await post<Call>("/api/calls", { ...form, ...settings, mode });
+      const call = await post<Call>("/api/calls", { ...form, ...settings, mode, title: callTitle(form.company ?? "", form.goal ?? "", "") });
       localStorage.removeItem(STORE);
       onStarted(call);
     } catch (e) {
@@ -92,17 +93,8 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
     }
   };
 
-  const goalLine = (form.goal ?? "").trim().split(/[.!?\n]/)[0].trim();
-  const company = (form.company ?? "").trim();
-  // The heading follows the form: «Звонок: Хонсен, забронировать столик…» instead of the generic default.
-  let title = phone ? "Новый звонок" : "Тестовый диалог";
-  if (company || goalLine) {
-    title = company ? `${phone ? "Звонок" : "Тест"}: ${company}` : phone ? "Звонок" : "Тест";
-    if (goalLine) {
-      const g = goalLine.charAt(0).toLowerCase() + goalLine.slice(1);
-      title += `, ${g.length > 56 ? `${g.slice(0, 55).trim()}…` : g}`;
-    }
-  }
+  // The heading follows the form: «Звоним в парикмахерскую узнать цену» instead of the generic default.
+  const title = callTitle(form.company ?? "", form.goal ?? "", phone ? "Новый звонок" : "Тестовый диалог");
 
   return (
     <>

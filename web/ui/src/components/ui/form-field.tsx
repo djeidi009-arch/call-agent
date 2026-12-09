@@ -48,7 +48,7 @@ export function FormField({ label, hint, error, optional = false, children, clas
 
   return (
     <div className={cn("group flex w-full flex-col gap-100", className)}>
-      <label htmlFor={id} className="text-label-m text-text group-has-disabled:opacity-40">
+      <label htmlFor={id} className="text-body-m text-text group-has-disabled:opacity-40">
         {label}
         {optional ? <>{" "}<span className="text-text-muted">необязательно</span></> : null}
       </label>
