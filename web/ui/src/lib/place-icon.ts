@@ -1,26 +1,34 @@
-import { Bike, Car, Flower2, Landmark, Pill, Scissors, ShoppingBag, Stethoscope, Utensils, Wrench, BedDouble, type LucideIcon } from "lucide-react";
+/** Набор иконок мест в одном стиле (сгенерирован одним листом и нарезан). Тип места берём из заголовка звонка. */
+const URLS = import.meta.glob("../assets/place-icons/*.png", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
+const url = (name: string) => URLS[`../assets/place-icons/${name}.png`];
 
-/** One icon style (Lucide, 2px stroke) picked by the kind of place in the call title. No match: first letter. */
-const RULES: [RegExp, LucideIcon][] = [
-  [/парикмахер|барбер|стриж|салон красот/i, Scissors],
-  [/ресторан|кафе|бар\b|пицц|кофейн|столик|доставк/i, Utensils],
-  [/аптек/i, Pill],
-  [/стоматолог|клиник|врач|больниц|поликлиник|терапевт|медцентр/i, Stethoscope],
-  [/отел|гостиниц|хостел|отель|апартамент/i, BedDouble],
-  [/спа\b|массаж|\bspa\b/i, Flower2],
-  [/байк|мото|велосипед/i, Bike],
-  [/такси|каршеринг|прокат авто/i, Car],
-  [/автосервис|сервис|ремонт|мастерск|протечк|сантехник/i, Wrench],
-  [/магазин|маркет|супермаркет|дикси/i, ShoppingBag],
-  [/банк|страхов/i, Landmark],
+const RULES: [RegExp, string][] = [
+  [/парикмахер|барбер|стриж/i, "salon"],
+  [/маникюр|ногт|салон красот|косметолог/i, "nails"],
+  [/ресторан|пицц|столик/i, "restaurant"],
+  [/кафе|кофейн|бар\b/i, "cafe"],
+  [/аптек/i, "pharmacy"],
+  [/стоматолог|зуб/i, "dentist"],
+  [/клиник|врач|больниц|поликлиник|терапевт|медцентр/i, "clinic"],
+  [/отел|гостиниц|хостел|отель|апартамент/i, "hotel"],
+  [/спа\b|массаж|\bspa\b/i, "spa"],
+  [/фитнес|спортзал|тренажёр|тренажер|йога/i, "gym"],
+  [/байк|мото|скутер|велосипед/i, "bike"],
+  [/такси|каршеринг|прокат авто|аренд\S* авто|машин/i, "car"],
+  [/сантехник|протечк|кран\b/i, "plumber"],
+  [/автосервис|сервис|ремонт|мастерск/i, "repair"],
+  [/супермаркет|гипермаркет|продукт/i, "supermarket"],
+  [/магазин|маркет|дикси/i, "shop"],
+  [/банк|страхов/i, "bank"],
+  [/недвижим|квартир|риелтор|риэлтор|агентств/i, "realestate"],
+  [/экскурс|тур\b|турагент|достопримечат/i, "tour"],
+  [/аэропорт|авиа|рейс|билет/i, "airport"],
+  [/школ|курс|универ|репетитор|учёб|учеб/i, "school"],
+  [/ветеринар|зоо|питомц/i, "vet"],
+  [/доставк|курьер|посылк|почт/i, "delivery"],
 ];
 
-export function placeIcon(title: string): LucideIcon | null {
-  return RULES.find(([re]) => re.test(title))?.[1] ?? null;
-}
-
-/** First letter of the place: «Звонок: Хонсен, …» / «Звоним в «Хонсен»…» -> Х. */
-export function placeInitial(title: string): string {
-  const t = title.replace(/^(Звонок|Тест):\s*/i, "").replace(/^Звоним(\s+в)?\s*/i, "").replace(/^["«“]/, "");
-  return (t.match(/\p{L}/u)?.[0] ?? "•").toUpperCase();
+/** Адрес картинки иконки места; если ничего не подошло, общая «витрина». */
+export function placeIcon(title: string): string {
+  return url(RULES.find(([re]) => re.test(title))?.[1] ?? "other");
 }

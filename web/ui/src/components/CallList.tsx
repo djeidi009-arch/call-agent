@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Plus, Search } from "lucide-react";
 import { LANG, type CallSummary } from "@/lib/api";
 import { fmtWhen } from "@/lib/format";
-import { placeIcon, placeInitial } from "@/lib/place-icon";
+import { placeIcon } from "@/lib/place-icon";
 import { cn } from "@/lib/utils";
 import type { Filter } from "./AppSidebar";
 import { StatusBadge } from "./StatusBadge";
@@ -15,10 +15,9 @@ import { SidebarTrigger } from "./ui/sidebar";
 
 /** Round mark as tall as the two text lines beside it: an icon for the kind of place, else its first letter. */
 function PlaceMark({ title }: { title: string }) {
-  const Icon = placeIcon(title);
   return (
-    <span aria-hidden="true" className="border-mark inline-flex aspect-square h-full min-h-500 shrink-0 items-center justify-center self-stretch rounded-full text-accent-text">
-      {Icon ? <Icon className="size-300" /> : <span className="text-label-m">{placeInitial(title)}</span>}
+    <span aria-hidden="true" className="border-mark inline-flex aspect-square h-full min-h-500 shrink-0 items-center justify-center self-stretch rounded-full">
+      <img src={placeIcon(title)} alt="" className="size-300 object-contain" draggable={false} />
     </span>
   );
 }
