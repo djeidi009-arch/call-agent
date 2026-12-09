@@ -12,8 +12,8 @@ export type Filter = "all" | "live" | "phone" | "dialog";
 export const FILTERS: { id: Filter; label: string; icon: ReactNode }[] = [
   { id: "all", label: "Все звонки", icon: <PhoneCall /> },
   { id: "live", label: "Идут сейчас", icon: <Radio /> },
-  { id: "phone", label: "Реальные звонки", icon: <PhoneOutgoing /> },
-  { id: "dialog", label: "Тестовые диалоги", icon: <Bot /> },
+  { id: "phone", label: "Реальные", icon: <PhoneOutgoing /> },
+  { id: "dialog", label: "Тестовые", icon: <Bot /> },
 ];
 
 export function Logo() {

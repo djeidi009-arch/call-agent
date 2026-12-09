@@ -66,3 +66,22 @@
 @utility bg-cta {
   background: linear-gradient(135deg, #3AA3FF 0%, #138DFC 50%, #0D74E8 100%);
 }
+
+/* Type scale: three sizes only. 12 small, 16 body and controls, 20 headings (Nikita, 2026-12-09). */
+:root[data-theme] {
+  --iv-text-caption-size: 12px;
+  --iv-text-label-s-size: 12px;
+  --iv-text-body-s-size: 12px;
+  --iv-text-code-s-size: 12px;
+  --iv-text-label-m-size: 16px;
+  --iv-text-label-l-size: 16px;
+  --iv-text-body-m-size: 16px;
+  --iv-text-body-l-size: 16px;
+  --iv-text-title-s-size: 16px;
+  --iv-text-title-m-size: 16px;
+  --iv-text-code-m-size: 16px;
+  --iv-text-title-l-size: 20px;
+  --iv-text-heading-s-size: 20px;
+  --iv-text-heading-m-size: 20px;
+  --iv-text-heading-l-size: 20px;
+}
