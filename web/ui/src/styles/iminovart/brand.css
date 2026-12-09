@@ -27,3 +27,18 @@
   --iv-color-info-subtle: #EEF9FF;
   --iv-color-chart-1: #138DFC;
 }
+
+/* Selected item (sidebar entry, call row): Paper-style static mesh, soft blurred blue / pink / peach
+   spots on a pale base. Chosen by Nikita on the canvas (variant 2). */
+@utility bg-selected-mesh {
+  background:
+    radial-gradient(40% 120% at 10% 20%, #BFD4FF 0%, rgba(191, 212, 255, 0) 100%),
+    radial-gradient(40% 120% at 60% 90%, #F5C2E7 0%, rgba(245, 194, 231, 0) 100%),
+    radial-gradient(40% 120% at 95% 15%, #FFE3C7 0%, rgba(255, 227, 199, 0) 100%),
+    #F4F6FF;
+}
+
+/* Hairline between blocks of the single white surface and around white secondary buttons. */
+@utility border-field {
+  border: 1px solid #D3DAE3;
+}

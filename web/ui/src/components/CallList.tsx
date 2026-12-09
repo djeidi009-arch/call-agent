@@ -3,7 +3,7 @@ import { Plus, Search } from "lucide-react";
 import { LANG, type CallSummary } from "@/lib/api";
 import { fmtWhen } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { FILTERS, type Filter } from "./AppSidebar";
+import type { Filter } from "./AppSidebar";
 import { StatusBadge } from "./StatusBadge";
 import { Avatar } from "./ui/avatar";
 import { Card, CardAction, CardHeader, CardTitle } from "./ui/card";
@@ -34,10 +34,10 @@ export function CallList({
       return !s || c.title.toLowerCase().includes(s);
     });
   }, [calls, filter, q]);
-  const title = FILTERS.find((f) => f.id === filter)!.label;
+  const title = "Звонки";
 
   return (
-    <Card aria-label="История звонков" className={cn("min-h-0 shrink-0 gap-150 bp-200:p-200", className)}>
+    <Card aria-label="История звонков" className={cn("min-h-0 shrink-0 gap-200 rounded-none border-r border-divider bg-transparent p-200 bp-200:p-200", className)}>
       <CardHeader className="flex-nowrap">
         <div className="flex min-w-0 items-center gap-100">
           <SidebarTrigger className="bp-200:hidden" />
@@ -45,13 +45,13 @@ export function CallList({
         </div>
         {filter === "dialog" && (
           <CardAction>
-            <IconButton label="Новый тестовый диалог" icon={<Plus />} variant="secondary" size="s" aria-pressed={testActive} onClick={onTest} />
+            <IconButton label="Новый тестовый диалог" icon={<Plus />} variant="ghost" size="s" aria-pressed={testActive} onClick={onTest} />
           </CardAction>
         )}
       </CardHeader>
-      <Input type="search" size="s" iconStart={<Search />} aria-label="Поиск по звонкам" placeholder="Найти звонок" value={q} onChange={(e) => setQ(e.target.value)} clearable />
+      <Input type="search" size="s" iconStart={<Search />} aria-label="Поиск по звонкам" placeholder="Поиск по звонкам" value={q} onChange={(e) => setQ(e.target.value)} clearable />
 
-      <ul className="-mx-100 flex min-h-0 flex-1 flex-col gap-050 overflow-y-auto px-100">
+      <ul className="-mx-100 flex min-h-0 flex-1 flex-col overflow-y-auto px-100">
         {calls === null && (
           <li>
             <SkeletonGroup label="Загружаю звонки">
@@ -82,11 +82,11 @@ export function CallList({
                 onClick={() => onPick(c.id)}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  "flex w-full cursor-pointer items-start gap-150 rounded-300 p-150 text-left transition-colors duration-200 ease-100",
-                  active ? "bg-canvas" : "hover:bg-hover",
+                  "flex w-full cursor-pointer items-center gap-200 rounded-300 p-100 text-left transition-colors duration-200 ease-100",
+                  active ? "bg-selected-mesh" : "hover:bg-hover",
                 )}
               >
-                <Avatar name={c.title} size="s" decorative />
+                <Avatar name={c.title} size="m" decorative />
                 <span className="flex min-w-0 flex-1 flex-col gap-050">
                   <span className="flex min-w-0 items-baseline gap-100">
                     <span className="min-w-0 flex-1 truncate text-label-m text-text">{c.title}</span>

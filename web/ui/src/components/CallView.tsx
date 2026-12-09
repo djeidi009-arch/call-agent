@@ -10,7 +10,7 @@ import { StatusBadge } from "./StatusBadge";
 import { Alert } from "./ui/alert";
 import { Avatar } from "./ui/avatar";
 import { Button } from "./ui/button";
-import { Card, CardInset } from "./ui/card";
+import { CardInset } from "./ui/card";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 import { EmptyState } from "./ui/empty-state";
 import { IconButton } from "./ui/icon-button";
@@ -35,18 +35,18 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
 
   if (error) {
     return (
-      <Card className="flex-1 justify-center">
+      <div className="flex flex-1 flex-col justify-center p-300">
         <EmptyState
           tone="error" title="Звонок не найден"
           description={/не найден|not found|404/i.test(error) ? "Возможно, его удалили." : error}
           action={<Button variant="secondary" onClick={onBack}>К списку</Button>}
         />
-      </Card>
+      </div>
     );
   }
   if (!call) {
     return (
-      <SkeletonGroup label="Загружаю звонок" className="flex flex-1 flex-col gap-150">
+      <SkeletonGroup label="Загружаю звонок" className="flex flex-1 flex-col gap-150 p-300">
         <div className="flex flex-col gap-100 pt-100 pb-050"><Skeleton className="h-400 w-1/3" /><Skeleton className="w-1/4" /></div>
         <Skeleton shape="block" className="flex-1 rounded-400" />
       </SkeletonGroup>
@@ -58,10 +58,10 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 gap-150">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-150">
-          <Card className="min-h-0 flex-1 gap-0 p-0 bp-200:p-0">
-            <header className="flex shrink-0 flex-col gap-100 border-b border-divider px-200 py-150 bp-200:px-300">
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col">
+            <header className="flex shrink-0 flex-col gap-100 border-b border-divider px-200 py-200 bp-200:px-300">
               <h1 className="truncate text-title-l text-text">{call.title}</h1>
               <div className="flex flex-wrap items-center justify-between gap-100">
                 <p className="flex min-w-0 items-center gap-100 text-body-s text-text-muted">
@@ -70,7 +70,7 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
                 <div className="flex shrink-0 items-center gap-100">
             <BackButton onClick={onBack} />
             {active && <ListenButton callId={call.id} />}
-            {active && <Button variant="secondary" iconStart={<PhoneOff />} onClick={() => post(`/api/calls/${call.id}/stop`)}>Завершить</Button>}
+            {active && <Button variant="secondary" iconStart={<PhoneOff />} onClick={() => post(`/api/calls/${call.id}/stop`)} className="bg-error text-on-primary not-disabled:hover:bg-error">Завершить</Button>}
             {!active && <Button variant="secondary" iconStart={<RotateCcw />} onClick={() => onRepeat(call)}>Позвонить ещё раз</Button>}
             {!active && <IconButton label="Удалить звонок" icon={<Trash2 />} onClick={() => setConfirmDelete(true)} />}
             <IconButton
@@ -81,7 +81,7 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
               </div>
             </header>
             <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} infoOpen={infoOpen} />
-          </Card>
+          </div>
           {active && <Composer call={call} meta={meta} />}
         </div>
         {infoOpen && <InfoPanel call={call} />}
@@ -189,7 +189,7 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
       aria-label="Разговор"
       aria-live="polite"
       onScroll={(e) => { const t = e.currentTarget; stick.current = t.scrollHeight - t.scrollTop - t.clientHeight < 80; }}
-      className="flex min-h-0 flex-1 flex-col gap-200 overflow-y-auto p-200 bp-200:p-300"
+      className="flex min-h-0 flex-1 flex-col gap-100 overflow-y-auto p-200 bp-200:p-300"
     >
       <div className={cn("flex flex-col gap-150", infoOpen && "bp-400:hidden")}>
         <CardInset className="gap-050">
@@ -207,7 +207,7 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
 
       {items.map((it) =>
         it.kind === "line" ? (
-          <Bubble key={`l${it.v.id}`} lang={call.language} line={it.v} name={names[it.v.speaker]} fresh={fresh.has(String(it.v.id))} pause={lat[String(it.v.id)]} ended={!active} />
+          <Bubble key={`l${it.v.id}`} lang={call.language} line={it.v} fresh={fresh.has(String(it.v.id))} pause={lat[String(it.v.id)]} ended={!active} />
         ) : (
           <HintRow key={`h${it.v.id ?? it.ts}`} hint={it.v} />
         ),
@@ -228,28 +228,25 @@ function Transcript({ call, agent, fresh, lat, meta, infoOpen }: {
   );
 }
 
-function Bubble({ line, lang, name, fresh, pause, ended }: { line: Line; lang: string; name: string; fresh: boolean; pause?: number; ended: boolean }) {
+function Bubble({ line, lang, fresh, pause, ended }: { line: Line; lang: string; fresh: boolean; pause?: number; ended: boolean }) {
   const mine = line.speaker === "caller";
-  const time = new Date(line.ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  const time = new Date(line.ts * 1000).toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
   return (
-    <div className={cn("flex animate-enter items-end gap-100", mine && "flex-row-reverse")}>
-      {mine ? <AgentMark /> : <Avatar name={name} decorative />}
-      <div className={cn("flex max-w-overlay-400 min-w-0 flex-col gap-050", mine && "items-end")}>
-        <span className="flex flex-wrap items-baseline gap-100 px-050 text-caption text-text-subtle">
-          <span className="text-label-s text-text-muted">{name}</span>
-          <span className="tabular-nums">{time}</span>
+    <div className={cn("flex animate-enter", mine ? "justify-end" : "justify-start")}>
+      {/* Agent on the right, the other side on the left; the time sits in the bubble's bottom-right corner, as in Telegram. */}
+      <div className={cn("flex max-w-overlay-400 min-w-0 flex-col gap-050 rounded-300 px-200 py-100", mine ? "rounded-br-100 bg-info-subtle" : "rounded-bl-100 bg-canvas")}>
+        <p className={cn("text-body-l text-text", fresh && "animate-fade-in")}>
+          {line.translation ?? (ended ? <span className="text-text-muted">Без перевода</span> : <span className="text-text-subtle">Перевожу…</span>)}
+        </p>
+        <p lang={lang} className="text-body-s text-text-muted">{line.text}</p>
+        <p className="flex items-baseline justify-end gap-100 text-caption tabular-nums text-text-subtle">
           {pause != null && (
             <Tooltip content="Сколько собеседник ждал ответа">
-              <span tabIndex={0} className={cn("tabular-nums", pause > 2 && "text-warning")}>пауза {pause.toFixed(1).replace(".", ",")} с</span>
+              <span tabIndex={0} className={cn(pause > 2 && "text-warning")}>пауза {pause.toFixed(1).replace(".", ",")} с</span>
             </Tooltip>
           )}
-        </span>
-        <div className={cn("flex flex-col gap-050 rounded-300 px-200 py-150", mine ? "bg-info-subtle" : "bg-canvas")}>
-          <p className={cn("text-body-l text-text", fresh && "animate-fade-in")}>
-            {line.translation ?? (ended ? <span className="text-text-muted">Без перевода</span> : <span className="text-text-subtle">Перевожу…</span>)}
-          </p>
-          <p lang={lang} className="text-body-s text-text-muted">{line.text}</p>
-        </div>
+          <span>{time}</span>
+        </p>
       </div>
     </div>
   );
@@ -322,22 +319,27 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
   };
 
   return (
-    <Card aria-label="Подсказка агенту" className="shrink-0 gap-150">
+    <section aria-label="Подсказка агенту" className="flex shrink-0 flex-col gap-150 border-t border-divider p-200 bp-200:px-300">
       <div role="group" aria-label="Быстрые команды агенту" className="flex flex-wrap gap-100">
         {meta && Object.entries(meta.quick_actions).map(([key, label]) => (
-          <Button key={key} variant="secondary" size="s" loading={sending === key} disabled={sending !== null && sending !== key} onClick={() => act(key)}>
+          <Button key={key} variant="secondary" size="s" loading={sending === key} disabled={sending !== null && sending !== key} onClick={() => act(key)} className="border-field rounded-full bg-island">
             {label}
           </Button>
         ))}
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-100">
+      <form onSubmit={(e) => { e.preventDefault(); send(); }} className="relative">
         <Textarea
           rows={1} maxRows={5} value={text} aria-label="Подсказка агенту"
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
           placeholder="Подсказка агенту по-русски…"
+          className="border-field rounded-300 bg-island py-150 pr-600"
         />
-        <IconButton type="submit" variant="primary" label="Отправить подсказку" icon={<ArrowUp />} loading={sending === "hint"} disabled={!text.trim() || sending !== null} />
+        <IconButton
+          type="submit" variant="ghost" size="s" label="Отправить подсказку" icon={<ArrowUp />}
+          loading={sending === "hint"} disabled={!text.trim() || sending !== null}
+          className="absolute right-100 bottom-100 text-text-muted"
+        />
       </form>
       <div className="flex flex-wrap items-center gap-x-300 gap-y-100">
         <Switch label="Сказать в ближайшую паузу" checked={now} onCheckedChange={setNow} />
@@ -350,7 +352,7 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
         {!live && <span className="text-body-s text-text-muted">Команды сработают, когда начнётся разговор</span>}
       </div>
       {err && <Alert tone="error" title="Не отправилось">{err}</Alert>}
-    </Card>
+    </section>
   );
 }
 
@@ -359,50 +361,37 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
 function InfoPanel({ call }: { call: Call }) {
   const p = call.params;
   const facts = (p.context || "").split(/\n+|(?<=[.;])\s+/).map((s) => s.trim()).filter(Boolean);
-  const rows: [string, string][] = [
-    ["Режим", call.mode === "dialog" ? "Тестовый диалог" : "Реальный звонок"],
-    ["Язык", LANG[call.language] ?? call.language],
-    ...(p.phone_number ? [["Номер", p.phone_number] as [string, string]] : []),
-    ["От имени", p.caller_name || "—"],
-    ["Голос агента", p.caller_voice || "—"],
-    ...(call.mode === "dialog" ? [["Голос компании", p.callee_voice || "—"] as [string, string]] : []),
-  ];
   return (
-    <Card aria-label="Детали звонка" className="hidden min-h-0 w-overlay-100 shrink-0 gap-300 overflow-y-auto bp-400:flex bp-200:p-200">
+    <aside aria-label="Детали звонка" className="hidden min-h-0 w-overlay-100 shrink-0 flex-col gap-300 overflow-y-auto border-l border-divider p-200 bp-400:flex">
       <section className="flex flex-col gap-100">
-        <h2 className="text-label-s text-text-muted">Цель</h2>
-        <p className="text-title-s text-text">{p.goal}</p>
+        <h2 className="text-title-s text-text">Цель</h2>
+        <p className="text-body-m text-text-muted">{p.goal}</p>
       </section>
 
       <section className="flex flex-col gap-100">
-        <h2 className="text-label-s text-text-muted">Что агент может сообщить</h2>
-        {facts.length ? (
-          <ul className="flex flex-col gap-050">
-            {facts.map((f, i) => <li key={i} className="rounded-200 bg-canvas px-150 py-100 text-body-s text-text">{f}</li>)}
-          </ul>
+        <h2 className="text-title-s text-text">Что узнали</h2>
+        {call.summary ? (
+          <div className="flex flex-col gap-100 text-body-m text-text">{renderMarkdown(call.summary)}</div>
         ) : (
-          <p className="text-body-s text-text-muted">Фактов не задано: агент ничего о вас не расскажет.</p>
+          <p className="text-body-m text-text-muted">Пока ничего: детали появятся по ходу разговора.</p>
         )}
-        <p className="text-caption text-text-subtle">Агент называет их, только если спросят.</p>
       </section>
 
-      {call.mode === "dialog" && p.callee_persona && (
+      {facts.length > 0 && (
         <section className="flex flex-col gap-100">
-          <h2 className="text-label-s text-text-muted">Как ведёт себя «компания»</h2>
-          <p className="text-body-s text-text">{p.callee_persona}</p>
+          <h2 className="text-title-s text-text">Что агент может сообщить</h2>
+          <ul className="flex list-disc flex-col gap-050 pl-250 text-body-m text-text">
+            {facts.map((f, i) => <li key={i}>{f}</li>)}
+          </ul>
         </section>
       )}
 
-      <section className="flex flex-col">
-        <h2 className="pb-050 text-label-s text-text-muted">Параметры</h2>
-        <dl className="flex flex-col divide-y divide-divider">
-          {rows.map(([k, v]) => (
-            <div key={k} className="flex justify-between gap-150 py-100 text-body-s">
-              <dt className="text-text-muted">{k}</dt><dd className="text-right text-label-s text-text">{v}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-    </Card>
+      {call.mode === "dialog" && p.callee_persona && (
+        <section className="flex flex-col gap-100">
+          <h2 className="text-title-s text-text">Как ведёт себя «компания»</h2>
+          <p className="text-body-m text-text-muted">{p.callee_persona}</p>
+        </section>
+      )}
+    </aside>
   );
 }

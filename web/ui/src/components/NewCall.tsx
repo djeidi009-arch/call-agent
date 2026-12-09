@@ -7,7 +7,6 @@ import { BackButton } from "./BackButton";
 import { PageHeader } from "./patterns/page-header";
 import { Alert } from "./ui/alert";
 import { Button } from "./ui/button";
-import { Card } from "./ui/card";
 import { FormField } from "./ui/form-field";
 import { Input } from "./ui/input";
 import { Radio, RadioGroup } from "./ui/radio-group";
@@ -15,6 +14,8 @@ import { Textarea } from "./ui/textarea";
 
 export type Draft = Partial<CallParams> & { mode?: Mode; language?: "vi" | "en" };
 
+/** White field with a hairline, as on the design canvas. */
+const FIELD = "border-field bg-island rounded-300";
 const STORE = "reshala:new-call-draft";
 const DEFAULTS: Draft = { language: "vi" };
 
@@ -91,23 +92,33 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
     }
   };
 
+  const goalLine = (form.goal ?? "").trim().split(/[.!?\n]/)[0].trim();
+  const company = (form.company ?? "").trim();
+  // The heading follows the form: «Звонок: Хонсен, забронировать столик…» instead of the generic default.
+  let title = phone ? "Новый звонок" : "Тестовый диалог";
+  if (company || goalLine) {
+    title = company ? `${phone ? "Звонок" : "Тест"}: ${company}` : phone ? "Звонок" : "Тест";
+    if (goalLine) {
+      const g = goalLine.charAt(0).toLowerCase() + goalLine.slice(1);
+      title += `, ${g.length > 56 ? `${g.slice(0, 55).trim()}…` : g}`;
+    }
+  }
+
   return (
     <>
-      <Card className="min-h-0 gap-300 overflow-y-auto">
+      <div className="flex min-h-0 flex-1 flex-col gap-400 overflow-y-auto p-200 bp-200:p-400">
       <PageHeader
         className="p-0"
-        title={phone ? "Новый звонок" : "Тестовый диалог"}
-        description={phone
-          ? "Агент позвонит от вашего имени. Вы увидите разговор по-русски и сможете подсказывать."
-          : "Без телефонии и без затрат: второй агент сыграет компанию, чтобы проверить цель и сценарий."}
+        title={title}
         actions={<BackButton onClick={onBack} />}
       />
-        <form ref={formRef} onSubmit={submit} noValidate style={{ "--label-w": phone ? "8.25rem" : "8.75rem" }} className="flex max-w-container-100 flex-col gap-300">
+        <form ref={formRef} onSubmit={submit} noValidate className="grid max-w-container-100 gap-x-200 gap-y-300 bp-300:form-row">
           {meta && !meta.gemini_key && (
-            <Alert tone="warning" title="Не задан GOOGLE_API_KEY">Агенты не заговорят, перевода и итога не будет.</Alert>
+            <Alert className="bp-300:col-span-2" tone="warning" title="Не задан GOOGLE_API_KEY">Агенты не заговорят, перевода и итога не будет.</Alert>
           )}
           {noLine && (
             <Alert
+              className="bp-300:col-span-2"
               tone="warning"
               title="Телефония не подключена"
               action={<Button variant="secondary" size="s" onClick={onTest}>Тестовый диалог</Button>}
@@ -118,6 +129,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
 
           <FormField label="Цель звонка" className={ROW}>
             <Textarea
+              className={FIELD}
               invalid={!!errors.goal}
               name="goal" rows={4} value={form.goal ?? ""} onChange={set("goal")}
               placeholder="Например: узнать, когда починят протечку в ванной в квартире 1205, и записать мастера на ближайшие дни"
@@ -125,17 +137,17 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
           </FormField>
 
           <FormField label="Куда звоним" className={ROW}>
-            <Input invalid={!!errors.company} name="company" className="max-w-overlay-300" value={form.company ?? ""} onChange={set("company")} placeholder="Например, Vinhomes Grand Park" />
+            <Input invalid={!!errors.company} name="company" className={`max-w-overlay-300 ${FIELD}`} value={form.company ?? ""} onChange={set("company")} placeholder="Например, Vinhomes Grand Park" />
           </FormField>
 
           {phone && (
             <FormField label="Телефон" className={ROW}>
-              <Input invalid={!!errors.phone_number} name="phone_number" type="tel" value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 90 123 4567" inputMode="tel" autoComplete="tel" className="max-w-overlay-100 tabular-nums" />
+              <Input invalid={!!errors.phone_number} name="phone_number" type="tel" value={form.phone_number ?? ""} onChange={set("phone_number")} placeholder="+84 90 123 4567" inputMode="tel" autoComplete="tel" className={`max-w-overlay-100 tabular-nums ${FIELD}`} />
             </FormField>
           )}
 
           <RadioGroup
-            label="Язык разговора" appearance="segmented" orientation="horizontal" className={`${ROW} bp-300:*:justify-self-start`}
+            label="Язык" appearance="segmented" orientation="horizontal" className={`${ROW} bp-300:*:justify-self-start`}
             value={form.language ?? "vi"}
             onValueChange={(v) => setForm((f) => ({ ...f, language: v as Draft["language"] }))}
           >
@@ -143,13 +155,13 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
             <Radio value="en" label="Английский" />
           </RadioGroup>
 
-          <FormField label="Для агента" optional hint="Что можно сообщить, если спросят." className={ROW}>
-            <Textarea name="context" rows={2} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03, удобно после 14:00" />
+          <FormField label="Для агента" hint="Необязательно. Что можно сообщить, если спросят." className={ROW}>
+            <Textarea className={FIELD} name="context" rows={2} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03, удобно после 14:00" />
           </FormField>
 
           {!phone && (
-            <FormField label="Сценарий теста" optional hint="Как ведёт себя второй агент, который играет компанию." className={ROW}>
-              <Textarea name="callee_persona" rows={2} value={form.callee_persona ?? ""} onChange={set("callee_persona")} placeholder="Диспетчер занята, мастер свободен только через неделю, просит номер заявки" />
+            <FormField label="Сценарий теста" hint="Как ведёт себя второй агент, который играет компанию." className={ROW}>
+              <Textarea className={FIELD} name="callee_persona" rows={2} value={form.callee_persona ?? ""} onChange={set("callee_persona")} placeholder="Диспетчер занята, мастер свободен только через неделю, просит номер заявки" />
             </FormField>
           )}
 
@@ -163,7 +175,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
             </div>
           </div>
         </form>
-      </Card>
+      </div>
     </>
   );
 }

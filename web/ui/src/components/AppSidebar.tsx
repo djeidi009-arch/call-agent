@@ -10,17 +10,17 @@ export type Filter = "all" | "live" | "phone" | "dialog";
 export const FILTERS: { id: Filter; label: string; icon: ReactNode }[] = [
   { id: "all", label: "Все звонки", icon: <PhoneCall /> },
   { id: "live", label: "Идут сейчас", icon: <Radio /> },
-  { id: "phone", label: "Реальные", icon: <PhoneOutgoing /> },
+  { id: "phone", label: "Реальные звонки", icon: <PhoneOutgoing /> },
   { id: "dialog", label: "Тестовые диалоги", icon: <Bot /> },
 ];
 
 export function Logo() {
   return (
     <div className="flex items-center gap-150">
-      <span aria-hidden="true" className="inline-flex size-450 items-center justify-center rounded-200 bg-text text-island">
-        <PhoneCall className="size-250" />
+      <span aria-hidden="true" className="inline-flex size-400 items-center justify-center rounded-200 bg-text text-label-m font-600 text-island">
+        T
       </span>
-      <span className="text-title-m text-text">Решала</span>
+      <span className="text-title-m text-text">Troubleshooter</span>
     </div>
   );
 }
@@ -46,9 +46,9 @@ export function AppSidebar({
   settingsActive: boolean;
 }) {
   return (
-    <Sidebar label="Решала">
+    <Sidebar label="Troubleshooter">
       <SidebarHeader><Logo /></SidebarHeader>
-      <Button variant="secondary" iconStart={<Plus />} onClick={onNew} className="w-full">Новый звонок</Button>
+      <Button variant="secondary" iconStart={<Plus />} onClick={onNew} className="border-field w-full rounded-full bg-island">Новый звонок</Button>
       <SidebarContent>
         <SidebarGroup title="Звонки">
           {FILTERS.map((f) => (

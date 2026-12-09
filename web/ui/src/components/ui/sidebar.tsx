@@ -70,7 +70,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar({ 
   return (
     <>
       {/* Обёртка прилипает к верху и держит отступ py-150: остров во всю высоту экрана, не шире overlay-100. */}
-      <div className="sticky top-0 hidden h-dvh shrink-0 py-150 bp-300:block">
+      <div className="hidden h-full shrink-0 bp-300:block">
         <aside
           ref={mergeRefs(desktop.ref, ref)}
           aria-label={label}
@@ -83,7 +83,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar({ 
             "--indicator-h": desktop.box.h,
           }}
           className={cn(
-            "group/sidebar relative flex h-full flex-col gap-300 overflow-x-hidden overflow-y-auto rounded-400 bg-island text-text",
+            "group/sidebar relative flex h-full flex-col gap-300 overflow-x-hidden overflow-y-auto border-r border-divider bg-island text-text",
             // Сворачивание до иконок (#15): ширина и отступы меняются плавно, подписи гаснут.
             "transition-all duration-300 ease-100",
             ctx.collapsed ? "w-800 p-100" : "w-overlay-100 p-200",
@@ -91,7 +91,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar({ 
           )}
           {...props}
         >
-          {desktop.visible ? <span aria-hidden="true" className="indicator rounded-200 bg-canvas" /> : null}
+          {desktop.visible ? <span aria-hidden="true" className="indicator rounded-300 bg-selected-mesh" /> : null}
           {children}
         </aside>
       </div>
@@ -111,7 +111,7 @@ export const Sidebar = forwardRef<HTMLElement, SidebarProps>(function Sidebar({ 
               }}
               className="group/sidebar relative flex flex-1 flex-col gap-300"
             >
-              {mobile.visible ? <span aria-hidden="true" className="indicator rounded-200 bg-canvas" /> : null}
+              {mobile.visible ? <span aria-hidden="true" className="indicator rounded-300 bg-selected-mesh" /> : null}
               {children}
             </nav>
           </SidebarContext.Provider>
@@ -236,9 +236,9 @@ export const SidebarItem = forwardRef<HTMLAnchorElement, SidebarItemProps>(funct
           if (ctx.inSheet) ctx.setMobileOpen(false);
         }}
         className={cn(
-          "group/item relative flex h-500 cursor-pointer items-center gap-150 rounded-200 px-150 text-label-m whitespace-nowrap text-text-muted",
+          "group/item relative flex h-500 cursor-pointer items-center gap-150 rounded-300 px-150 text-label-m whitespace-nowrap text-text-muted",
           "transition-colors duration-200 ease-100 hover:bg-hover hover:text-text",
-          active && "bg-canvas text-text hover:bg-canvas group-data-indicator/sidebar:bg-transparent",
+          active && "bg-selected-mesh text-text hover:bg-selected-mesh group-data-indicator/sidebar:bg-transparent",
           className,
         )}
         ref={ref}
