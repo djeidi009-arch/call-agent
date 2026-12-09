@@ -5,7 +5,6 @@ import { fmtClock } from "@/lib/format";
 import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { BackButton } from "./BackButton";
-import { Orb } from "./Orb";
 import { renderMarkdown } from "./markdown";
 import { StatusBadge } from "./StatusBadge";
 import { Alert } from "./ui/alert";
@@ -66,7 +65,6 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
               {/* Actions sit on the title's row, the status line goes below. */}
               <div className="flex flex-wrap items-center justify-between gap-x-200 gap-y-100">
                 <div className="flex min-w-0 flex-1 items-center gap-150">
-                  {active && <Orb agent={agent} />}
                   <h1 className="truncate text-title-l text-text">{call.title}</h1>
                 </div>
                 <div className="flex shrink-0 items-center gap-100">
