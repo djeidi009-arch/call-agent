@@ -105,10 +105,10 @@ function runScript(c: Call) {
   let delay = 0;
   const timers: number[] = [];
   timers.push(window.setTimeout(() => setStatus(c, "dialing"), 300));
-  timers.push(window.setTimeout(() => setStatus(c, "live"), 1100));
+  timers.push(window.setTimeout(() => setStatus(c, "live"), 7000));
   SCRIPT.forEach(([d, who, text, tr]) => {
     delay += d;
-    timers.push(window.setTimeout(() => c.status === "live" && pushLine(c, who, text, tr), delay + 1100));
+    timers.push(window.setTimeout(() => c.status === "live" && pushLine(c, who, text, tr), delay + 7000));
   });
   (c as Call & { _timers?: number[] })._timers = timers;
 }

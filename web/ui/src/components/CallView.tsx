@@ -5,6 +5,7 @@ import { fmtClock } from "@/lib/format";
 import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import { BackButton } from "./BackButton";
+import { CallBall } from "./CallBall";
 import { renderMarkdown } from "./markdown";
 import { StatusBadge } from "./StatusBadge";
 import { Alert } from "./ui/alert";
@@ -31,6 +32,7 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
   const [infoOpen, setInfoOpen] = useState(true);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const active = call ? isActive(call.status) : false;
+  const slot = useRef<HTMLSpanElement>(null);
   const seconds = useElapsed(call?.created_at, call?.ended_at, active);
 
   if (error) {
@@ -59,12 +61,14 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
   return (
     <>
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+          <CallBall status={call.status} agent={agent} slotRef={slot} />
           <div className="flex min-h-0 flex-1 flex-col">
             <header className="flex shrink-0 flex-col gap-100 border-b border-divider px-200 py-200 bp-200:px-300">
               {/* Actions sit on the title's row, the status line goes below. */}
               <div className="flex flex-wrap items-center justify-between gap-x-200 gap-y-100">
                 <div className="flex min-w-0 flex-1 items-center gap-150">
+                  {active && <span ref={slot} aria-hidden="true" className="size-500 shrink-0" />}
                   <h1 className="truncate text-title-l text-text">{call.title}</h1>
                 </div>
                 <div className="flex shrink-0 items-center gap-100">
