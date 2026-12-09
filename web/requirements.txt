@@ -3,3 +3,5 @@ uvicorn[standard]>=0.30
 livekit-api~=2.0
 google-genai>=1.0
 python-dotenv>=1.0
+pypdf>=5.0
+python-multipart>=0.0.9

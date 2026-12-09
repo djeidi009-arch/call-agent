@@ -56,6 +56,24 @@ class Translator:
             log.warning("translate failed: %s", e)
             return ""
 
+    async def read_image(self, data: bytes, mime: str) -> str:
+        """Text and facts from a picture (price list, screenshot, scan)."""
+        if not self._client:
+            return ""
+        prompt = (
+            "Перепиши весь текст с картинки дословно. Если там таблица или прайс, сохрани строки и цены. "
+            "Если текста нет, коротко опиши, что на картинке. Только содержимое, без вступлений."
+        )
+        try:
+            r = await self._client.aio.models.generate_content(
+                model=self.models["summary"],
+                contents=[types.Part.from_bytes(data=data, mime_type=mime), prompt],
+            )
+            return (r.text or "").strip()
+        except Exception as e:
+            log.warning("read_image failed: %s", e)
+            return ""
+
     async def summarize(self, goal: str, transcript: list[dict], speaker_names: dict) -> str:
         if not self._client or not transcript:
             return ""

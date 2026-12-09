@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Bot, Download, FileText, Paperclip, X, Lightbulb, Loader2, PanelRight, PhoneOff, RefreshCw, RotateCcw, Sparkles, Trash2, Volume2, VolumeX, Zap } from "lucide-react";
-import { api, isActive, LANG, post, type Call, type Hint, type Line, type Meta, type Speaker } from "@/lib/api";
+import { api, isActive, LANG, post, uploadFile, type Call, type Hint, type Line, type Meta, type Speaker } from "@/lib/api";
 import { fmtClock } from "@/lib/format";
 import { useCallStream, useElapsed, type AgentState } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -355,8 +355,7 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
   const [sending, setSending] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const live = call.status === "live";
-  // Prototype only for now: the backend does not read attachments yet.
-  const canAttach = Boolean(import.meta.env.VITE_PROTOTYPE);
+  const canAttach = true;
   const [files, setFiles] = useState<File[]>([]);
   const picker = useRef<HTMLInputElement>(null);
 
@@ -365,8 +364,8 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
     if (!t && files.length === 0) return;
     setSending("hint"); setErr(null);
     try {
-      const withFiles = files.length ? (t || "Учти приложенные файлы") : t;
-      await post(`/api/calls/${call.id}/hint`, { text: withFiles, files: files.map((f) => ({ name: f.name, size: f.size })), now, target: call.mode === "dialog" ? target : "caller" });
+      const docIds = (await Promise.all(files.map(uploadFile))).map((d) => d.id);
+      await post(`/api/calls/${call.id}/hint`, { text: t, doc_ids: docIds, now, target: call.mode === "dialog" ? target : "caller" });
       setText(""); setFiles([]);
     } catch (e) { setErr((e as Error).message); } finally { setSending(null); }
   };
@@ -400,7 +399,7 @@ function Composer({ call, meta }: { call: Call; meta: Meta | null }) {
           <>
             <input
               ref={picker} type="file" multiple hidden aria-label="Файлы для агента"
-              accept=".pdf,.txt,.md,.doc,.docx,.png,.jpg,.jpeg"
+              accept=".pdf,.txt,.md,.csv,.docx,.png,.jpg,.jpeg,.webp"
               onChange={(e) => { setFiles((x) => [...x, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }}
             />
             <IconButton type="button" variant="ghost" size="s" label="Прикрепить файл" icon={<Paperclip />} onClick={() => picker.current?.click()} className="absolute bottom-100 left-100 text-text-muted" />

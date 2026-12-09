@@ -79,6 +79,7 @@ const SCRIPT: Array<[number, "caller" | "callee", string, string]> = [
 
 type Listener = (ev: Record<string, unknown>) => void;
 const calls = new Map<string, Call>();
+const uploads = new Map<string, { id: string; name: string; size: number }>();
 const subs = new Set<{ call: string | null; fn: Listener }>();
 let nextId = 10;
 
@@ -127,6 +128,12 @@ async function handle(url: string, method: string, body: Record<string, unknown>
   const path = url.replace(/^https?:\/\/[^/]+/, "").split("?")[0];
   let m: RegExpMatchArray | null;
   if (path === "/api/meta") return json(META);
+  if (path === "/api/uploads" && method === "POST") {
+    const f = (body as { file: { name: string; size: number } }).file;
+    const doc = { id: `d${nextId++}`, name: f.name, size: f.size };
+    uploads.set(doc.id, doc);
+    return json(doc);
+  }
   if (path === "/api/calls" && method === "GET") return json([...calls.values()].map(summarize).sort((a, b) => b.created_at - a.created_at));
   if (path === "/api/calls" && method === "POST") {
     const p = (body ?? {}) as Record<string, string>;
@@ -136,7 +143,7 @@ async function handle(url: string, method: string, body: Record<string, unknown>
       title: p.title || titleFor(p), status: "starting", created_at: now(), ended_at: null, error: null,
       params: { goal: p.goal, company: p.company, phone_number: p.phone_number, context: p.context }, lines: [], hints: [], summary: null,
     };
-    const files = (body as { files?: { name: string; size: number }[] } | undefined)?.files;
+    const files = ((body as { doc_ids?: string[] } | null)?.doc_ids ?? []).map((i) => uploads.get(i)).filter(Boolean) as { name: string; size: number }[];
     if (files?.length) c.hints.push({ text: "Документы для звонка", kind: "hint", target: "caller", ts: now(), files });
     calls.set(id, c);
     runScript(c);
@@ -164,8 +171,10 @@ async function handle(url: string, method: string, body: Record<string, unknown>
     }
     if (m[2] === "hint" || m[2] === "action") {
       const text = m[2] === "hint" ? String(body?.text ?? "") : META.quick_actions[String(body?.action)] ?? "";
-      const files = Array.isArray(body?.files) ? (body.files as { name: string; size: number }[]) : undefined;
-      const h = { text, kind: m[2] as "hint" | "action", target: "caller" as const, ts: now(), files };
+      const ids = Array.isArray(body?.doc_ids) ? (body.doc_ids as string[]) : [];
+      const files = ids.map((i) => uploads.get(i)).filter(Boolean) as { name: string; size: number }[];
+      if (!text && !files.length) return json({ detail: "Нужен текст или файл" }, 422);
+      const h = { text: text || "Документы для звонка", kind: m[2] as "hint" | "action", target: "caller" as const, ts: now(), files: files.length ? files : undefined };
       c.hints.push(h); emit(c.id, { type: "hint", hint: h });
       setTimeout(() => c.status === "live" && pushLine(c, "caller", "Vâng, tám giờ cũng được ạ. Cảm ơn chị.", "Да, 20:00 тоже подойдёт. Спасибо."), 1400);
       return json({ ok: true });
@@ -198,7 +207,8 @@ export function installMockBackend() {
   window.fetch = (input, init) => {
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     if (!url.includes("/api/")) return realFetch(input, init);
-    const body = init?.body ? JSON.parse(String(init.body)) : null;
+    const raw = init?.body;
+    const body = raw instanceof FormData ? { file: (() => { const f = raw.get("file") as File; return { name: f.name, size: f.size }; })() } : raw ? JSON.parse(String(raw)) : null;
     return new Promise((res) => setTimeout(() => handle(url, (init?.method ?? "GET").toUpperCase(), body).then(res), 120));
   };
   (window as unknown as { WebSocket: unknown }).WebSocket = MockWebSocket;
