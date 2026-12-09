@@ -25,7 +25,6 @@ export function StarBorder() {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const cs = getComputedStyle(cv);
     const color = cs.color;
-    const bright = cs.getPropertyValue("--iv-color-on-primary") || color;
 
     let w = 0, h = 0, dpr = 1, r = RADIUS, perim = 1;
     const fit = () => {
@@ -119,7 +118,7 @@ export function StarBorder() {
       trail(head, TRAIL * perim, 0.95 + boost * 0.05, 2, blur);
       const [hx, hy] = point(head);
       ctx.globalAlpha = 1; ctx.shadowBlur = blur * 1.4;
-      ctx.beginPath(); ctx.arc(hx, hy, 2.2 + boost * 0.6, 0, TAU); ctx.fillStyle = bright; ctx.fill();
+      ctx.beginPath(); ctx.arc(hx, hy, 2.2 + boost * 0.6, 0, TAU); ctx.fillStyle = color; ctx.fill();
 
       if (pulse) {
         const k = (now - pulse.t) / 900;

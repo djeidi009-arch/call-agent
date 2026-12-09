@@ -95,11 +95,6 @@
   background: linear-gradient(225deg, transparent 50%, rgba(255, 255, 255, 0.55) 50%);
 }
 
-/* Dark ink surface of the primary button; the violet star runs around its border. */
-@utility bg-star-surface {
-  background: var(--star-surface, #15151F);
-}
-
 /* Primary button: the only place the brand gradient is used on a control. */
 @utility bg-cta {
   background: linear-gradient(135deg, #A68BFF 0%, #7C5CE6 55%, #5E3FD0 100%);

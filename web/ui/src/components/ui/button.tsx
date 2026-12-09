@@ -20,7 +20,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-star-surface text-on-primary not-disabled:hover:brightness-125",
+        primary: "bg-island text-text not-disabled:hover:bg-sunken",
         accent: "bg-accent text-on-accent not-disabled:hover:bg-accent-hover",
         // Слой состояния: 8% цвета текста поверх фона (в тёмной теме — светлее, в светлой — темнее).
         secondary:
