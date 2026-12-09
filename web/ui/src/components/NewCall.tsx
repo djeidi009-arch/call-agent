@@ -155,7 +155,7 @@ export function NewCall({ meta, draft, mode, onStarted, onBack, onTest }: {
             <Radio value="en" label="Английский" />
           </RadioGroup>
 
-          <FormField label="Для агента" hint="Необязательно. Что можно сообщить, если спросят." className={ROW}>
+          <FormField label="Для агента" className={ROW}>
             <Textarea className={FIELD} name="context" rows={2} value={form.context ?? ""} onChange={set("context")} placeholder="Квартира 1205, корпус S2.03, удобно после 14:00" />
           </FormField>
 

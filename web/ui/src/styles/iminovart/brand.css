@@ -61,3 +61,8 @@
 @utility border-field {
   border: 1px solid var(--field-border);
 }
+
+/* Primary button: the only place the brand gradient is used on a control. */
+@utility bg-cta {
+  background: linear-gradient(135deg, #3AA3FF 0%, #138DFC 50%, #0D74E8 100%);
+}
