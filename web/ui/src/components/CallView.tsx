@@ -80,9 +80,11 @@ export function CallView({ id, meta, onBack, onRepeat, onDeleted }: {
                   />
                 </div>
               </div>
-              <p className="flex min-w-0 items-center gap-100 text-body-s text-text-muted">
-                <StatusBadge status={call.status} /><span className="truncate tabular-nums">{meta2}</span>
-              </p>
+              {!active && (
+                <p className="flex min-w-0 items-center gap-100 text-body-s text-text-muted">
+                  <StatusBadge status={call.status} /><span className="truncate tabular-nums">{meta2}</span>
+                </p>
+              )}
             </header>
             <Transcript call={call} agent={agent} fresh={fresh} lat={lat} meta={meta} infoOpen={infoOpen} onRepeat={() => onRepeat(call)} />
           </div>
