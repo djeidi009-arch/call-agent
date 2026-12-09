@@ -4,6 +4,7 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import { type ButtonHTMLAttributes, forwardRef, type ReactNode } from "react";
 
 import { DrawnCheck, Spinner } from "@/lib/spinner";
+import { StarBorder } from "../StarBorder";
 import { cn } from "@/lib/utils";
 
 // @iminovart/ui button
@@ -19,7 +20,7 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-cta star-border text-on-primary not-disabled:hover:brightness-95",
+        primary: "bg-star-surface text-on-primary not-disabled:hover:brightness-125",
         accent: "bg-accent text-on-accent not-disabled:hover:bg-accent-hover",
         // Слой состояния: 8% цвета текста поверх фона (в тёмной теме — светлее, в светлой — темнее).
         secondary:
@@ -145,6 +146,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       ref={ref}
       {...rest}
     >
+      {variant === "primary" && !disabled && !loading && <StarBorder />}
       {/* В loading и success содержимое прячется, но держит ширину: раскладка вокруг не прыгает. */}
       <span className="grid *:col-start-1 *:row-start-1">
         <span className={cn("inline-flex items-center justify-center", gapBySize[size], busy && "invisible")}>
