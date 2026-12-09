@@ -99,9 +99,9 @@
 }
 :root[data-theme="dark"] .bg-wash { background: #101018; }
 
-/* Rounder corners than stock Iminovart (reference: soft 16 / 24 / 32). */
+/* Rounder corners than stock Iminovart (reference: 10 / 14 / 20). */
 :root[data-theme] {
-  --iv-radius-200: 16px;
-  --iv-radius-300: 24px;
-  --iv-radius-400: 32px;
+  --iv-radius-200: 10px;
+  --iv-radius-300: 14px;
+  --iv-radius-400: 20px;
 }
