@@ -54,3 +54,16 @@ def test_next_turn_instruction_is_one_off_and_says_not_to_interrupt():
 def test_caller_never_invents_contact_details():
     text = caller_instructions(CallParams(call_id="x", role="caller", goal="g"))
     assert "Never invent personal details" in text
+
+
+def test_caller_ignores_background_and_does_not_restart_sentences():
+    text = caller_instructions(CallParams(call_id="x", role="caller", goal="g"))
+    assert "Background voices" in text
+    assert "do not start the same sentence over again" in text
+
+
+def test_caller_does_not_give_up_when_redirected():
+    text = caller_instructions(CallParams(call_id="x", role="caller", goal="g"))
+    assert "go through all of them" in text
+    assert "regular landline or mobile number" in text and "1800" in text
+    assert "e-mail, website" in text

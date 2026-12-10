@@ -122,6 +122,10 @@ SENSITIVITY = {
     "high": gtypes.EndSensitivity.END_SENSITIVITY_HIGH,
     "low": gtypes.EndSensitivity.END_SENSITIVITY_LOW,
 }
+START_SENSITIVITY = {
+    "high": gtypes.StartSensitivity.START_SENSITIVITY_HIGH,
+    "low": gtypes.StartSensitivity.START_SENSITIVITY_LOW,
+}
 
 
 def text_bridge(p: CallParams) -> bool:
@@ -153,7 +157,11 @@ def build_model(p: CallParams) -> google.realtime.RealtimeModel:
         # decides when the callee stopped (Gemini's detection is slow on 8 kHz audio).
         detection = gtypes.AutomaticActivityDetection(disabled=True)
     else:
+        # Low start sensitivity: background chatter in a call centre kept
+        # cutting the agent off mid-sentence (Viettel call, 2026-12-10).
+        start = START_SENSITIVITY.get(os.getenv("START_OF_SPEECH_SENSITIVITY", "low").lower())
         detection = gtypes.AutomaticActivityDetection(
+            start_of_speech_sensitivity=start,
             # How long the other side must be silent before we answer.
             end_of_speech_sensitivity=sensitivity,
             silence_duration_ms=int(os.getenv("SILENCE_DURATION_MS", "350")),
